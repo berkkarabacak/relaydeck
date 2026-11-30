@@ -10,7 +10,7 @@
 
 ## Current queue
 
-1. **RD-001** — Repository and solution bootstrap (In progress — issue #1).
+1. **RD-001** — Repository and solution bootstrap (Done — issue #1; PR #2).
 2. **RD-002**, **RD-003**, **RD-006** — eligible parallel follow-ups after RD-001.
 3. Stop at the RD-006 RDP feasibility gate before finalizing session hosts or advanced workspace design.
 
@@ -32,7 +32,7 @@
 - **Dependencies:** RD-000; .NET 10 SDK installed locally.
 - **Acceptance criteria:** All specified projects target appropriate .NET 10 Windows frameworks; project references follow `ARCHITECTURE.md`; MIT license is present; `RelayDeck.sln` builds; empty xUnit test projects run; GitHub remote is configured without committing secrets.
 - **Required tests:** Run `dotnet restore`, `dotnet build`, and `dotnet test` on Windows and record actual SDK/version output.
-- **Status:** In progress — issue #1.
+- **Status:** Done — issue #1; PR #2.
 
 ## RD-002 — Windows CI baseline
 
