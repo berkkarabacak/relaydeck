@@ -1,0 +1,77 @@
+# RelayDeck Architectural Decisions
+
+This file records decisions that affect multiple tasks. Accepted decisions can be changed only with a new entry explaining the evidence and migration impact.
+
+## D-001 — Use the prescribed Windows/.NET stack
+
+Status: **Accepted**
+Source: supplied product specification
+
+Decision: C# on .NET 10, WPF with lightweight MVVM, Microsoft RDP ActiveX, SSH.NET, and WebView2/xterm.js only for terminal rendering.
+
+Consequences: RelayDeck is Windows-first and can reuse mature protocol implementations. Electron, custom protocol implementations, and external `mstsc.exe` window re-parenting are excluded.
+
+## D-002 — Separate non-secret configuration from credentials
+
+Status: **Accepted**
+Source: supplied product specification
+
+Decision: Versioned local JSON stores contain only non-secret configuration. Windows Credential Manager stores remembered secrets through opaque profile-linked references. SSH known-host identity is persisted separately.
+
+Consequences: Import/export and repository diagnostics are safer. Every profile deletion, duplication, and migration task must define credential-reference behavior.
+
+## D-003 — Keep Core small and compose in the application
+
+Status: **Proposed**
+Confirm in: RD-003 and RD-006
+
+Decision: Core contains domain models and narrow contracts only. `App` is the composition root; no general plug-in system, service locator, microservices, or DI container is introduced by default.
+
+Consequences: Fewer layers and dependencies. The RDP spike may require adjustments to session contracts before they are accepted.
+
+## D-004 — Validate persistent native RDP hosts before workspace design
+
+Status: **Proposed**
+Confirm in: RD-006 and RD-016
+
+Decision: Begin with one native host per RDP session. Prefer preserving host instances across tab and layout changes, but do not assume re-parenting or hiding is safe until tested.
+
+Consequences: Advanced layouts are blocked on real evidence. A failed re-parenting test may constrain the layout implementation or require a different host composition.
+
+## D-005 — Put terminal rendering in App, SSH transport in its adapter
+
+Status: **Proposed**
+Confirm in: RD-011 and RD-012
+
+Decision: SSH.NET owns transport and host verification in `RelayDeck.Protocols.Ssh`; WebView2/xterm.js is a WPF UI adapter in `RelayDeck.App`.
+
+Consequences: Core and SSH transport remain testable without a browser control. A narrow, session-identified bridge is required for input/output/resize and disposal.
+
+## D-006 — Do not fake interactive protocol validation
+
+Status: **Accepted**
+
+Decision: CI builds and unit tests supplement, but do not replace, real Windows RDP and Linux SSH/xrdp checks. Performance claims require recorded measurements.
+
+Consequences: Release gates include a documented test environment and explicit results. Unavailable real machines are reported as a limitation, never converted into passing imaginary tests.
+
+## D-007 — Defer VNC and avoid blocking core releases
+
+Status: **Accepted**
+Source: supplied product specification
+
+Decision: VNC receives an optional discovery task only after the multi-server workspace is stable. It has no reserved Core abstraction and does not block v1.0 unless scope is explicitly changed.
+
+Consequences: Earlier releases remain focused and no unused “future protocol” framework is built.
+
+## Decision log
+
+| ID | Decision | Status | Revisit trigger |
+| --- | --- | --- | --- |
+| D-001 | Prescribed Windows/.NET stack | Accepted | Platform requirement change |
+| D-002 | JSON/Credential Manager separation | Accepted | Demonstrated security or portability issue |
+| D-003 | Small Core and App composition root | Proposed | RD-003/RD-006 findings |
+| D-004 | Persistent native RDP hosts | Proposed | RD-006/RD-016 findings |
+| D-005 | SSH transport/terminal UI separation | Proposed | RD-011/RD-012 findings |
+| D-006 | Real protocol/performance evidence | Accepted | Never substitute fabricated evidence |
+| D-007 | VNC deferred | Accepted | Explicit release-scope decision |

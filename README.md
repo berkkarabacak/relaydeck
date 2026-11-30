@@ -1,3 +1,63 @@
 # RelayDeck
 
-Local-first remote connection management for Windows and Linux systems.
+RelayDeck is a lightweight, local-first Windows application for managing remote Windows and Linux machines from one minimal interface.
+
+The application uses proven connection technologies rather than implementing remote protocols itself: Microsoft RDP ActiveX for embedded desktops, SSH.NET for SSH/SFTP, and WebView2 with xterm.js for terminal rendering.
+
+## Development status
+
+RelayDeck is in the **M0 foundation stage**. There is no usable release yet. The current work establishes the solution, repository, quality gates, and RDP hosting feasibility before feature implementation.
+
+## Principles
+
+- Free and open source under the MIT license.
+- No accounts, subscriptions, advertisements, mandatory cloud backend, or default telemetry.
+- Local JSON for non-secret configuration and Windows Credential Manager for remembered secrets.
+- Native WPF interface with lightweight MVVM.
+- Multiple simultaneous sessions without implementing custom RDP, SSH, or VNC protocols.
+
+## Documentation
+
+- [Product specification](docs/SPECIFICATION.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Task backlog](docs/TASKS.md)
+- [Architectural decisions](docs/DECISIONS.md)
+- [Agent and contribution workflow](AGENTS.md)
+
+## Development prerequisites
+
+- Windows 11 x64 for initial validation.
+- .NET 10 SDK.
+- A later terminal milestone will also require Microsoft WebView2 Runtime.
+
+Build and test from the repository root:
+
+```powershell
+dotnet restore RelayDeck.sln
+dotnet build RelayDeck.sln --configuration Release
+dotnet test RelayDeck.sln --configuration Release
+```
+
+A workspace-local SDK may be used during development. The `.dotnet/` and `.tools/` directories are ignored and are not distributed with the source.
+
+## Repository layout
+
+```text
+src/RelayDeck.App/                 WPF application and composition root
+src/RelayDeck.Core/                Protocol-independent domain models
+src/RelayDeck.Protocols.Rdp/       Microsoft RDP ActiveX adapter
+src/RelayDeck.Protocols.Ssh/       SSH.NET transport and later SFTP
+src/RelayDeck.Infrastructure/      JSON, credentials, and local diagnostics
+tests/RelayDeck.Core.Tests/        Domain unit tests
+tests/RelayDeck.Integration.Tests/ Windows and protocol integration tests
+docs/                             Product and engineering documentation
+```
+
+## Security
+
+Never commit passwords, private keys, tokens, real server credentials, or local test configuration. Connection and performance capabilities must not be claimed until they have been tested in a real documented environment.
+
+## License
+
+RelayDeck is available under the [MIT License](LICENSE).
