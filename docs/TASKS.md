@@ -59,7 +59,7 @@
 - **Dependencies:** RD-003.
 - **Acceptance criteria:** Schema versions and migrations are explicit; writes use temporary files and atomic replacement where supported; missing files create safe defaults; malformed files are not silently overwritten; save/load preserves non-secret data and stable IDs.
 - **Required tests:** Round-trip, default, malformed JSON, interrupted-write simulation, migration, and secret-exclusion tests using temporary directories.
-- **Status:** Not started.
+- **Status:** In progress — issue #7.
 
 ## RD-005 — Windows Credential Manager store
 
