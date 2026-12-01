@@ -1,0 +1,44 @@
+# .NET build output
+bin/
+obj/
+out/
+artifacts/
+TestResults/
+*.dll
+*.exe
+*.pdb
+*.cache
+*.trx
+
+# IDE and user state
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Workspace-local SDK and installer tools
+.dotnet/
+.tools/
+
+# Local test configuration and secrets
+.env
+.env.*
+*.local.json
+*.secrets.json
+**/secrets/**
+*.pfx
+*.p12
+*.snk
+
+# Logs and crash dumps
+*.log
+*.dmp
+*.mdmp
+
+# OS files
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
