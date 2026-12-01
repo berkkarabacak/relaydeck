@@ -68,7 +68,7 @@
 - **Dependencies:** RD-003.
 - **Acceptance criteria:** Secrets never enter JSON or logs; non-remembered credentials are not persisted; duplicate profiles handle references safely; deletion cannot remove a credential still referenced elsewhere; missing credentials produce an actionable result.
 - **Required tests:** Windows integration tests with disposable dummy credentials and cleanup, plus unit tests for reference ownership and error mapping.
-- **Status:** Not started.
+- **Status:** Done — issue #9; PR #10. Real Windows Credential Manager lifecycle test passed.
 
 ## RD-006 — RDP ActiveX feasibility spike
 
