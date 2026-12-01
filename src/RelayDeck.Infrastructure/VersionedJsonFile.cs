@@ -112,14 +112,21 @@ internal sealed class VersionedJsonFile
                 stream.Flush(flushToDisk: true);
             }
 
-            if (File.Exists(_path))
-            {
-                File.Replace(temporaryPath, _path, null);
-            }
-            else
-            {
-                File.Move(temporaryPath, _path);
-            }
+            await RetryTransientIoAsync(
+                cancellation =>
+                {
+                    if (File.Exists(_path))
+                    {
+                        File.Replace(temporaryPath, _path, null);
+                    }
+                    else
+                    {
+                        File.Move(temporaryPath, _path);
+                    }
+
+                    return Task.CompletedTask;
+                },
+                cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -129,6 +136,29 @@ internal sealed class VersionedJsonFile
             }
 
             _gate.Release();
+        }
+    }
+
+    internal static async Task RetryTransientIoAsync(
+        Func<CancellationToken, Task> operation,
+        CancellationToken cancellationToken)
+    {
+        const int maximumAttempts = 5;
+        ArgumentNullException.ThrowIfNull(operation);
+
+        for (var attempt = 1; ; attempt++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                await operation(cancellationToken).ConfigureAwait(false);
+                return;
+            }
+            catch (IOException) when (attempt < maximumAttempts)
+            {
+                var delay = TimeSpan.FromMilliseconds(50 * (1 << (attempt - 1)));
+                await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
+            }
         }
     }
 
