@@ -50,7 +50,7 @@
 - **Dependencies:** RD-001.
 - **Acceptance criteria:** Stable profile/session IDs and protocol-independent OS handling are represented; RDP/SSH ports and required fields are validated; credential references contain no secret payload; session transitions reject invalid/late operations; Core has no forbidden dependencies.
 - **Required tests:** xUnit coverage for valid/invalid profiles, transition paths, stable IDs, workspace ordering, and serialized secret exclusion.
-- **Status:** Not started.
+- **Status:** Done — issue #5; PR #6. 28 Core tests passed locally.
 
 ## RD-004 — Versioned local JSON persistence
 
