@@ -35,9 +35,6 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore RelayDeck.sln --disable-parallel
 
-      - name: Deliberate failure verification
-        run: exit 1
-
       - name: Build Release
         run: dotnet build RelayDeck.sln --configuration Release --no-restore
 
