@@ -41,7 +41,7 @@
 - **Dependencies:** RD-001.
 - **Acceptance criteria:** `windows-latest` restores, builds, and tests with .NET 10; failures fail the workflow; logs are retained; credentials and local test configuration are neither required nor printed.
 - **Required tests:** Run the workflow on a test pull request and verify both a successful run and deliberate failure reporting, then remove the deliberate failure.
-- **Status:** In progress — issue #3.
+- **Status:** Done — issue #3; PR #4. CI success and deliberate failure behavior verified.
 
 ## RD-003 — Core domain models and validation
 

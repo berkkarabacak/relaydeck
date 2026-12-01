@@ -4,7 +4,7 @@
 
 RelayDeck will be built in small, reviewable increments. Each task in `TASKS.md` should become one GitHub issue and normally one focused pull request. A release advances only when its exit gate passes; calendar dates are intentionally not committed before the technical spikes.
 
-Current state: **RD-001 is merged; RD-002 Windows CI is in progress in issue #3**. A workspace-local .NET 10 SDK 10.0.404 is available on this workstation. Clean-machine and Windows 11 validation remain future release work.
+Current state: **RD-001 is merged; RD-002 CI validation is complete in PR #4; RD-003 Core is ready in PR #6**. A workspace-local .NET 10 SDK 10.0.404 is available on this workstation. Clean-machine and Windows 11 validation remain future release work.
 
 ## Release map
 
