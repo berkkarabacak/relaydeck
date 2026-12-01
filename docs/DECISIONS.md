@@ -64,6 +64,14 @@ Decision: VNC receives an optional discovery task only after the multi-server wo
 
 Consequences: Earlier releases remain focused and no unused “future protocol” framework is built.
 
+## D-008 — Separate preview implementation from release validation
+
+Status: **Accepted**
+
+Decision: Basic shell and protocol implementation may proceed after the locally verified five-host RDP construction test. Authenticated RDP checks remain open in RD-006 and block every release gate. Advanced layouts remain blocked on RD-016, and preview code/artifacts must not be described as stable or user-ready.
+
+Consequences: Development is not halted solely by unavailable external endpoints, while the specification's real-session requirements and D-006 remain intact. RD-010 explicitly depends on the authenticated RD-006 checks.
+
 ## Decision log
 
 | ID | Decision | Status | Revisit trigger |
@@ -75,3 +83,4 @@ Consequences: Earlier releases remain focused and no unused “future protocol�
 | D-005 | SSH transport/terminal UI separation | Proposed | RD-011/RD-012 findings |
 | D-006 | Real protocol/performance evidence | Accepted | Never substitute fabricated evidence |
 | D-007 | VNC deferred | Accepted | Explicit release-scope decision |
+| D-008 | Preview implementation is not release validation | Accepted | Authenticated RD-006 and release-gate results |
