@@ -4,10 +4,15 @@ namespace RelayDeck.App;
 
 public partial class PasswordPromptWindow : Window
 {
-    public PasswordPromptWindow(string serverName)
+    public PasswordPromptWindow(string serverName, bool privateKey = false)
     {
         InitializeComponent();
-        ServerText.Text = $"Enter the password for {serverName}.";
+        ServerText.Text = privateKey
+            ? $"Enter the private-key passphrase for {serverName}. Leave it blank for an unencrypted key."
+            : $"Enter the password for {serverName}.";
+        CredentialExplanation.Text = privateKey
+            ? "The passphrase is used for this connection attempt only. It is not added to server or workspace files."
+            : "The password is used for this connection attempt only. It is not added to server or workspace files.";
         Loaded += (_, _) => PasswordBox.Focus();
     }
 

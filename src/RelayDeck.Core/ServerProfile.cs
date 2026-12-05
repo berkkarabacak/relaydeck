@@ -14,6 +14,9 @@ public sealed record ServerProfile
     public RemoteOperatingSystem OperatingSystem { get; init; } = RemoteOperatingSystem.Unknown;
     public string? Group { get; init; }
     public CredentialReference? Credential { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public SshAuthenticationKind SshAuthentication { get; init; } = SshAuthenticationKind.Password;
     public string? PrivateKeyPath { get; init; }
     public bool RedirectDrives { get; init; }
 
@@ -72,6 +75,23 @@ public sealed record ServerProfile
         if (Group is not null && Group.Trim().Length > 100)
         {
             errors.Add("Group name cannot exceed 100 characters.");
+        }
+
+        if (!Enum.IsDefined(SshAuthentication))
+        {
+            errors.Add("A supported SSH authentication method is required.");
+        }
+
+        if (Protocol != ConnectionProtocol.Ssh && SshAuthentication != SshAuthenticationKind.Password)
+        {
+            errors.Add("SSH authentication options are valid only for SSH profiles.");
+        }
+
+        if (Protocol == ConnectionProtocol.Ssh
+            && SshAuthentication == SshAuthenticationKind.PrivateKey
+            && string.IsNullOrWhiteSpace(PrivateKeyPath))
+        {
+            errors.Add("Choose a private key file for SSH key authentication.");
         }
 
         if (Protocol != ConnectionProtocol.Ssh && !string.IsNullOrWhiteSpace(PrivateKeyPath))

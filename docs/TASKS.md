@@ -140,7 +140,7 @@
 - **Dependencies:** RD-005, RD-012.
 - **Acceptance criteria:** Supported private keys and optional remembered passphrases work; key contents are not copied into JSON; auth errors are actionable; reconnect does not accept changed keys; output cannot cross sessions; `tmux` persistence guidance is documented.
 - **Required tests:** Real Linux password/key/passphrase cases, invalid key handling, reconnect/host-key tests, stream stress, and automated secret-exclusion tests.
-- **Status:** Not started.
+- **Status:** In progress — issue #23. Password/private-key selection, remembered-passphrase purpose reset, generated RSA key parsing, sanitized key errors, changed-key reconnect regression, and bounded output stress coverage are implemented for the preview. Local Windows editor, passphrase-prompt, missing-key diagnostic, and clean-shutdown checks passed. Real Linux password/key/passphrase acceptance remains required.
 
 ## RD-014 — Groups, search, and themes
 

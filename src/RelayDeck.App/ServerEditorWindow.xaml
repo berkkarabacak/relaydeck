@@ -13,6 +13,7 @@
                 <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <TextBlock Grid.ColumnSpan="2" FontSize="25" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" Text="Server details" />
             <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Margin="0,7,0,24" Foreground="{StaticResource MutedBrush}"
@@ -33,27 +34,37 @@
 
             <TextBlock Grid.Row="8" Grid.ColumnSpan="2" Text="Username" FontWeight="SemiBold" Margin="0,0,0,7" />
             <TextBox Grid.Row="9" Grid.ColumnSpan="2" Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,16" />
-            <TextBlock Grid.Row="10" Grid.ColumnSpan="2" Text="Password" FontWeight="SemiBold" Margin="0,0,0,7" />
-            <PasswordBox x:Name="PasswordInput" Grid.Row="11" Grid.ColumnSpan="2" />
-            <CheckBox Grid.Row="12" Grid.ColumnSpan="2" Margin="0,10,0,0" IsChecked="{Binding RememberCredential}"
-                      Content="Remember this password in Windows Credential Manager" Foreground="{StaticResource InkBrush}" />
-            <TextBlock Grid.Row="13" Grid.ColumnSpan="2" Margin="0,8,0,18" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
-                       Text="Leave blank to keep an existing saved password or to be asked when connecting. Passwords never enter JSON." />
+            <TextBlock Grid.Row="10" Grid.ColumnSpan="2" Text="SSH authentication" FontWeight="SemiBold" Margin="0,0,0,7"
+                       Visibility="{Binding IsSsh, Converter={StaticResource BooleanToVisibility}}" />
+            <ComboBox Grid.Row="11" Grid.ColumnSpan="2" ItemsSource="{Binding AuthenticationMethods}" DisplayMemberPath="Label"
+                      SelectedValuePath="Kind" SelectedValue="{Binding SshAuthentication}" Margin="0,0,0,16"
+                      Visibility="{Binding IsSsh, Converter={StaticResource BooleanToVisibility}}" />
+            <TextBlock Grid.Row="12" Grid.ColumnSpan="2" Text="{Binding CredentialLabel}" FontWeight="SemiBold" Margin="0,0,0,7" />
+            <PasswordBox x:Name="PasswordInput" Grid.Row="13" Grid.ColumnSpan="2" />
+            <CheckBox Grid.Row="14" Grid.ColumnSpan="2" Margin="0,10,0,0" IsChecked="{Binding RememberCredential}"
+                      Content="{Binding RememberCredentialLabel}" Foreground="{StaticResource InkBrush}" />
+            <TextBlock Grid.Row="15" Grid.ColumnSpan="2" Margin="0,8,0,18" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
+                       Text="{Binding CredentialHint}" />
 
-            <Expander Grid.Row="14" Grid.ColumnSpan="2" Header="Advanced settings" IsExpanded="False" Foreground="{StaticResource InkBrush}">
+            <StackPanel Grid.Row="16" Grid.ColumnSpan="2" Margin="0,0,0,18"
+                        Visibility="{Binding UsesPrivateKeyAuthentication, Converter={StaticResource BooleanToVisibility}}">
+                <TextBlock Text="Private key file" FontWeight="SemiBold" Margin="0,0,0,7" />
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <TextBox Text="{Binding PrivateKeyPath, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" />
+                    <Button Grid.Column="1" Content="Choose key…" Style="{StaticResource SecondaryButton}" Click="BrowseKey_Click" />
+                </Grid>
+            </StackPanel>
+
+            <Expander Grid.Row="17" Grid.ColumnSpan="2" Header="Advanced settings" IsExpanded="False" Foreground="{StaticResource InkBrush}">
                 <StackPanel Margin="0,16,0,4">
                     <TextBlock Text="Group (optional)" FontWeight="SemiBold" Margin="0,0,0,7" />
                     <TextBox Text="{Binding Group, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,14" />
                     <CheckBox Content="Redirect local drives (off by default)" IsChecked="{Binding RedirectDrives}"
                               Visibility="{Binding IsRdp, Converter={StaticResource BooleanToVisibility}}" />
-                    <Grid Visibility="{Binding IsSsh, Converter={StaticResource BooleanToVisibility}}">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                        <TextBox Text="{Binding PrivateKeyPath, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" />
-                        <Button Grid.Column="1" Content="Choose key…" Style="{StaticResource SecondaryButton}" Click="BrowseKey_Click" />
-                    </Grid>
                 </StackPanel>
             </Expander>
-            <StackPanel Grid.Row="15" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,26,0,0">
+            <StackPanel Grid.Row="18" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,26,0,0">
                 <Button Content="Cancel" Style="{StaticResource SecondaryButton}" IsCancel="True" Margin="0,0,8,0" MinWidth="88" />
                 <Button Content="Save server" Style="{StaticResource PrimaryButton}" Click="Save_Click" MinWidth="112" />
             </StackPanel>

@@ -4,6 +4,9 @@ namespace RelayDeck.Core;
 public interface ISessionCredentialProvider
 {
     Task<string?> GetPasswordAsync(ServerProfile profile, CancellationToken cancellationToken);
+
+    Task<string?> GetPrivateKeyPassphraseAsync(ServerProfile profile, CancellationToken cancellationToken) =>
+        GetPasswordAsync(profile, cancellationToken);
 }
 
 /// <summary>A protocol session whose observable lifecycle is independent of its rendering technology.</summary>

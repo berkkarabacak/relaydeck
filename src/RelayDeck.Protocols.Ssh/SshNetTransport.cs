@@ -10,6 +10,7 @@ internal sealed class SshNetTransport : ISshTransport
     private readonly object _disposeSync = new();
     private SshClient? _client;
     private ShellStream? _shell;
+    private AuthenticationMethod[]? _authenticationMethods;
     private Task? _disposeTask;
 
     public event EventHandler<byte[]>? OutputReceived;
@@ -18,12 +19,12 @@ internal sealed class SshNetTransport : ISshTransport
 
     public async Task ConnectAsync(
         ServerProfile profile,
-        string password,
+        string credential,
         Func<SshHostKey, bool> authorizeHostKey,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(profile);
-        ArgumentNullException.ThrowIfNull(password);
+        ArgumentNullException.ThrowIfNull(credential);
         ArgumentNullException.ThrowIfNull(authorizeHostKey);
         ObjectDisposedException.ThrowIf(_disposeTask is not null, this);
         if (_client is not null)
@@ -31,8 +32,8 @@ internal sealed class SshNetTransport : ISshTransport
             throw new InvalidOperationException("This SSH transport has already been used for a connection attempt.");
         }
 
-        var authentication = new PasswordAuthenticationMethod(profile.Username, password);
-        var connection = new ConnectionInfo(profile.HostName, profile.Port, profile.Username, authentication);
+        _authenticationMethods = SshNetAuthentication.Create(profile, credential);
+        var connection = new ConnectionInfo(profile.HostName, profile.Port, profile.Username, _authenticationMethods);
         SshNetSecurity.ApplySecureDefaults(connection);
 
         var client = new SshClient(connection)
@@ -132,8 +133,16 @@ internal sealed class SshNetTransport : ISshTransport
         }
         finally
         {
-            _client?.Dispose();
-            _client = null;
+            try
+            {
+                _client?.Dispose();
+            }
+            finally
+            {
+                _client = null;
+                SshNetAuthentication.Dispose(_authenticationMethods);
+                _authenticationMethods = null;
+            }
         }
     }
 

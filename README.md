@@ -6,7 +6,7 @@ The application uses proven connection technologies rather than implementing rem
 
 ## Development status
 
-RelayDeck has a **development-preview RDP/SSH shell**: saved server management, credential prompting, independent session tabs, reconnect/disconnect controls, and disconnected workspace restoration. Local tests verify the UI flow and five real ActiveX control hosts, but no authenticated RDP endpoint has been tested. The SSH preview combines password-session lifecycle, strict host-key review, separate `known_hosts.json` persistence, and a WebView2/xterm.js terminal. Local simulated-transport checks cover ANSI/Unicode rendering, keyboard input, single-paste clipboard shortcuts, resizing, two-terminal isolation, persistent views, failed-initialization retry, and clean disposal. No real Linux endpoint has been tested. Advanced layouts, installers, and release qualification remain in progress. This is not yet a stable public release.
+RelayDeck has a **development-preview RDP/SSH shell**: saved server management, credential prompting, independent session tabs, reconnect/disconnect controls, and disconnected workspace restoration. Local tests verify the UI flow and five real ActiveX control hosts, but no authenticated RDP endpoint has been tested. The SSH preview combines password/private-key selection, optional remembered passphrases, strict host-key review, separate `known_hosts.json` persistence, and a WebView2/xterm.js terminal. Generated-key tests cover unencrypted/encrypted RSA parsing and sanitized failures; simulated-transport checks cover terminal interaction, isolation, reconnect, and output stress. No real Linux endpoint has been tested. Advanced layouts, installers, and release qualification remain in progress. This is not yet a stable public release.
 
 ## Principles
 
@@ -40,6 +40,12 @@ dotnet test RelayDeck.sln --configuration Release
 ```
 
 A workspace-local SDK may be used during development. The `.dotnet/` and `.tools/` directories are ignored and are not distributed with the source.
+
+## Keeping remote shells across disconnects
+
+Install `tmux` on the remote Linux host, then run `tmux new -A -s relaydeck` inside the RelayDeck terminal. This creates or reattaches to a remote session named `relaydeck`. After reconnecting SSH, run the same command to attach again.
+
+`tmux` preserves the shell and its processes **on the remote host**. RelayDeck does not keep a disconnected local SSH shell alive by itself, and closing a tab still disconnects only that client connection.
 
 ## Repository layout
 
