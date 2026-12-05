@@ -4,7 +4,7 @@
 
 RelayDeck will be built in small, reviewable increments. Each task in `TASKS.md` should become one GitHub issue and normally one focused pull request. A release advances only when its exit gate passes; calendar dates are intentionally not committed before the technical spikes.
 
-Current state: **foundation tasks RD-001 through RD-005 are merged; the local five-host portion of RD-006 passed in PR #14; the v0.1 RDP shell/session preview merged in PR #18; the RD-011 SSH transport preview merged in PR #20; the RD-012 local WebView2/xterm.js terminal preview merged in PR #22; the RD-013 private-key authentication preview is implemented under issue #23**. Authenticated RDP and Linux checks remain blocked on documented test endpoints and do not pass through generated-key or fake-transport tests. A workspace-local .NET 10 SDK 10.0.404 is available on this workstation. Clean-machine and Windows 11 validation remain future release work.
+Current state: **foundation tasks RD-001 through RD-005 are merged; the local five-host portion of RD-006 passed in PR #14; the v0.1 RDP shell/session preview merged in PR #18; the RD-011 SSH transport preview merged in PR #20; the RD-012 local WebView2/xterm.js terminal preview merged in PR #22; the RD-013 private-key authentication preview merged in PR #24; RD-014 groups, search, and persistent light/dark themes are implemented under issue #25**. Authenticated RDP and Linux checks remain blocked on documented test endpoints and do not pass through generated-key or fake-transport tests. A workspace-local .NET 10 SDK 10.0.404 is available on this workstation. Clean-machine and Windows 11 validation remain future release work.
 
 ## Release map
 
@@ -169,4 +169,4 @@ UI components, infrastructure, tests, and documentation can proceed in parallel 
 
 ## Next implementation slice
 
-Complete the **RD-013** private-key preview review, then proceed with the independently eligible **RD-014 — Groups, search, and themes**. Real Linux acceptance remains open under RD-011–RD-013. Authenticated RD-006/RD-010 evidence is still required before layout or release-gate work; advanced layouts remain blocked.
+Complete the independently eligible **RD-021** safe import/export and redacted-diagnostics workflows in focused increments. Real Linux acceptance remains open under RD-011–RD-013. Authenticated RD-006/RD-010 evidence is still required before layout or release-gate work; advanced layouts remain blocked. SFTP remains blocked until the RD-019 workspace gate is eligible; local preview checks do not satisfy that dependency.

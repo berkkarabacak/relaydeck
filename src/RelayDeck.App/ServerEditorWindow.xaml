@@ -4,7 +4,8 @@
         xmlns:local="clr-namespace:RelayDeck.App"
         Title="Server settings" Width="570" SizeToContent="Height" MaxHeight="850"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
-        Background="{StaticResource SurfaceBrush}" FontFamily="Segoe UI" FontSize="13">
+        Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource InkBrush}"
+        FontFamily="Segoe UI" FontSize="13">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <Grid Margin="30">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
@@ -15,8 +16,8 @@
                 <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <TextBlock Grid.ColumnSpan="2" FontSize="25" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" Text="Server details" />
-            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Margin="0,7,0,24" Foreground="{StaticResource MutedBrush}"
+            <TextBlock Grid.ColumnSpan="2" FontSize="25" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" Text="Server details" />
+            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Margin="0,7,0,24" Foreground="{DynamicResource MutedBrush}"
                        Text="Only the essentials are required. Advanced options stay out of the way." />
 
             <TextBlock Grid.Row="2" Text="Display name" FontWeight="SemiBold" Margin="0,0,8,7" />
@@ -42,8 +43,8 @@
             <TextBlock Grid.Row="12" Grid.ColumnSpan="2" Text="{Binding CredentialLabel}" FontWeight="SemiBold" Margin="0,0,0,7" />
             <PasswordBox x:Name="PasswordInput" Grid.Row="13" Grid.ColumnSpan="2" />
             <CheckBox Grid.Row="14" Grid.ColumnSpan="2" Margin="0,10,0,0" IsChecked="{Binding RememberCredential}"
-                      Content="{Binding RememberCredentialLabel}" Foreground="{StaticResource InkBrush}" />
-            <TextBlock Grid.Row="15" Grid.ColumnSpan="2" Margin="0,8,0,18" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
+                      Content="{Binding RememberCredentialLabel}" Foreground="{DynamicResource InkBrush}" />
+            <TextBlock Grid.Row="15" Grid.ColumnSpan="2" Margin="0,8,0,18" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
                        Text="{Binding CredentialHint}" />
 
             <StackPanel Grid.Row="16" Grid.ColumnSpan="2" Margin="0,0,0,18"
@@ -56,7 +57,7 @@
                 </Grid>
             </StackPanel>
 
-            <Expander Grid.Row="17" Grid.ColumnSpan="2" Header="Advanced settings" IsExpanded="False" Foreground="{StaticResource InkBrush}">
+            <Expander Grid.Row="17" Grid.ColumnSpan="2" Header="Advanced settings" IsExpanded="False" Foreground="{DynamicResource InkBrush}">
                 <StackPanel Margin="0,16,0,4">
                     <TextBlock Text="Group (optional)" FontWeight="SemiBold" Margin="0,0,0,7" />
                     <TextBox Text="{Binding Group, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,14" />

@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Media;
 using RelayDeck.Core;
 using RelayDeck.Protocols.Rdp;
 using RelayDeck.Protocols.Ssh;
@@ -18,9 +20,19 @@ public partial class MainWindow : Window
         _viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
         InitializeComponent();
         DataContext = viewModel;
+        ConfigureServerGrouping(viewModel.VisibleServers);
         _viewModel.Sessions.PropertyChanged += Sessions_PropertyChanged;
         _viewModel.Sessions.Tabs.CollectionChanged += Tabs_CollectionChanged;
         Loaded += MainWindow_Loaded;
+    }
+
+    internal static ICollectionView ConfigureServerGrouping(IEnumerable<ServerProfileItemViewModel> servers)
+    {
+        var view = CollectionViewSource.GetDefaultView(servers);
+        view.GroupDescriptions.Clear();
+        view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ServerProfileItemViewModel.GroupText)));
+        view.Refresh();
+        return view;
     }
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e) => await RunUiActionAsync(async () =>
@@ -28,6 +40,9 @@ public partial class MainWindow : Window
         await _viewModel.InitializeAsync();
         RefreshSessionContent();
     });
+
+    private async void ToggleTheme_Click(object sender, RoutedEventArgs e) =>
+        await RunUiActionAsync(() => _viewModel.ToggleThemeAsync());
 
     private void AddServer_Click(object sender, RoutedEventArgs e) => OpenEditor(null);
 
@@ -72,8 +87,35 @@ public partial class MainWindow : Window
     private async void ConnectSelected_Click(object sender, RoutedEventArgs e) =>
         await RunUiActionAsync(ConnectAndReviewAsync);
 
-    private async void ServerList_MouseDoubleClick(object sender, MouseButtonEventArgs e) =>
+    private async void ServerList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        // Group headers expand/collapse; only a server row is allowed to start a connection.
+        if (FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject)?.DataContext
+            is not ServerProfileItemViewModel server)
+        {
+            return;
+        }
+
+        _viewModel.SelectedServer = server;
         await RunUiActionAsync(ConnectAndReviewAsync);
+    }
+
+    private static T? FindAncestor<T>(DependencyObject? current) where T : DependencyObject
+    {
+        while (current is not null)
+        {
+            if (current is T match)
+            {
+                return match;
+            }
+
+            current = current is Visual or System.Windows.Media.Media3D.Visual3D
+                ? VisualTreeHelper.GetParent(current)
+                : LogicalTreeHelper.GetParent(current);
+        }
+
+        return null;
+    }
 
     private async void CloseTab_Click(object sender, RoutedEventArgs e)
     {

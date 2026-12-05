@@ -3,65 +3,101 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:RelayDeck.App"
         Title="RelayDeck" Height="780" Width="1280" MinHeight="580" MinWidth="940"
-        WindowStartupLocation="CenterScreen" Background="{StaticResource WindowBrush}"
-        FontFamily="Segoe UI" FontSize="13" Foreground="{StaticResource InkBrush}">
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource WindowBrush}"
+        FontFamily="Segoe UI" FontSize="13" Foreground="{DynamicResource InkBrush}">
     <Grid>
         <Grid.RowDefinitions><RowDefinition Height="56" /><RowDefinition Height="*" /><RowDefinition Height="32" /></Grid.RowDefinitions>
-        <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+        <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
             <Grid Margin="20,0">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="248" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="248" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Width="31" Height="31" CornerRadius="8" Background="{StaticResource AccentBrush}">
+                    <Border Width="31" Height="31" CornerRadius="8" Background="{DynamicResource AccentBrush}">
                         <TextBlock Text="R" Foreground="White" FontWeight="Bold" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <TextBlock Text="RelayDeck" Margin="10,0,0,0" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" />
                 </StackPanel>
-                <TextBlock Grid.Column="1" Text="Remote workspace" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="18,0,0,0" />
-                <Border Grid.Column="2" Background="#EEF2FF" CornerRadius="10" Padding="10,4" VerticalAlignment="Center">
-                    <TextBlock Text="DEVELOPMENT PREVIEW" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="SemiBold" />
+                <TextBlock Grid.Column="1" Text="Remote workspace" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="18,0,0,0" />
+                <Button Grid.Column="2" Content="{Binding ThemeToggleText}" Style="{StaticResource QuietButton}"
+                        Click="ToggleTheme_Click" Padding="10,5" Margin="0,0,12,0"
+                        AutomationProperties.Name="{Binding ThemeToggleToolTip}" ToolTip="{Binding ThemeToggleToolTip}" />
+                <Border Grid.Column="3" Background="{DynamicResource PreviewBadgeBrush}" CornerRadius="10" Padding="10,4" VerticalAlignment="Center">
+                    <TextBlock Text="DEVELOPMENT PREVIEW" Foreground="{DynamicResource AccentInkBrush}" FontSize="10" FontWeight="SemiBold" />
                 </Border>
             </Grid>
         </Border>
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions><ColumnDefinition Width="268" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-            <Border Grid.Column="0" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
+            <Border Grid.Column="0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
                 <Grid Margin="16,18,16,14">
                     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="Servers" FontSize="18" FontWeight="SemiBold" />
-                            <TextBlock Text="Your remote machines" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,3,0,0" />
+                            <TextBlock Text="Your remote machines" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,3,0,0" />
                         </StackPanel>
                         <Button Grid.Column="1" Content="＋ Add" Style="{StaticResource PrimaryButton}" Click="AddServer_Click" Padding="12,7" />
                     </Grid>
                     <Grid Grid.Row="1" Margin="0,20,0,12" Height="37">
                         <TextBox x:Name="SearchBox" AutomationProperties.Name="Search servers"
-                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" ToolTip="Search by name, hostname, or group" />
-                        <TextBlock Text="Search servers…" Foreground="{StaticResource MutedBrush}" Margin="11,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" ToolTip="Search by name, hostname, username, or group" />
+                        <TextBlock Text="Search servers…" Foreground="{DynamicResource MutedBrush}" Margin="11,0" VerticalAlignment="Center" IsHitTestVisible="False">
                             <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding SearchText}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                         </TextBlock>
                     </Grid>
                     <Grid Grid.Row="2">
                         <ListBox x:Name="ServerList" ItemsSource="{Binding VisibleServers}" SelectedItem="{Binding SelectedServer}"
                                  BorderThickness="0" Background="Transparent" MouseDoubleClick="ServerList_MouseDoubleClick"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="True"
+                                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.IsVirtualizingWhenGrouping="True">
+                            <ListBox.GroupStyle>
+                                <GroupStyle>
+                                    <GroupStyle.ContainerStyle>
+                                        <Style TargetType="{x:Type GroupItem}">
+                                            <Setter Property="Margin" Value="0,3,0,5" />
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="{x:Type GroupItem}">
+                                                        <Expander IsExpanded="True" Background="Transparent">
+                                                            <Expander.Header>
+                                                                <Grid MaxWidth="185" Margin="5,0,0,0">
+                                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="{Binding Name}" FontSize="11" FontWeight="SemiBold"
+                                                                               Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"
+                                                                               ToolTip="{Binding Name}" VerticalAlignment="Center" />
+                                                                    <Border Grid.Column="1" Background="{DynamicResource HoverBrush}" CornerRadius="7" Padding="6,1" Margin="7,0,0,0">
+                                                                        <TextBlock Text="{Binding ItemCount}" FontSize="10" Foreground="{DynamicResource MutedBrush}" />
+                                                                    </Border>
+                                                                </Grid>
+                                                            </Expander.Header>
+                                                            <ItemsPresenter />
+                                                        </Expander>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </GroupStyle.ContainerStyle>
+                                </GroupStyle>
+                            </ListBox.GroupStyle>
                             <ListBox.ItemContainerStyle>
                                 <Style TargetType="ListBoxItem">
+                                    <Setter Property="AutomationProperties.Name" Value="{Binding DisplayName}" />
                                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                                     <Setter Property="Padding" Value="0" />
                                     <Setter Property="Margin" Value="0,0,0,5" />
                                     <Setter Property="BorderThickness" Value="0" />
+                                    <Setter Property="FocusVisualStyle" Value="{StaticResource RelayFocusVisual}" />
                                     <Setter Property="Template">
                                         <Setter.Value>
                                             <ControlTemplate TargetType="ListBoxItem">
-                                                <Border x:Name="ItemBorder" Background="Transparent" CornerRadius="7" Padding="9">
+                                                <Border x:Name="ItemBorder" Background="Transparent" BorderThickness="2" BorderBrush="Transparent" CornerRadius="7" Padding="7">
                                                     <ContentPresenter />
                                                 </Border>
                                                 <ControlTemplate.Triggers>
-                                                    <Trigger Property="IsSelected" Value="True"><Setter TargetName="ItemBorder" Property="Background" Value="#EEF2FF" /></Trigger>
-                                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ItemBorder" Property="Background" Value="#F2F4F7" /></Trigger>
+                                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource HoverBrush}" /></Trigger>
+                                                    <Trigger Property="IsSelected" Value="True"><Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource SelectionBrush}" /></Trigger>
+                                                    <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource FocusBrush}" /></Trigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
                                         </Setter.Value>
@@ -72,19 +108,18 @@
                                 <DataTemplate DataType="{x:Type local:ServerProfileItemViewModel}">
                                     <Grid>
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="35" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                        <Border Width="29" Height="29" CornerRadius="6" Background="#EAECF0" VerticalAlignment="Top">
-                                            <TextBlock Text="{Binding Initial}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#475467" />
+                                        <Border Width="29" Height="29" CornerRadius="6" Background="{DynamicResource IconSurfaceBrush}" VerticalAlignment="Top">
+                                            <TextBlock Text="{Binding Initial}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource IconInkBrush}" />
                                         </Border>
                                         <StackPanel Grid.Column="1" Margin="8,0,6,0">
                                             <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding DisplayName}" />
-                                            <TextBlock Text="{Binding Summary}" FontSize="11" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" ToolTip="{Binding Summary}" />
-                                            <TextBlock Text="{Binding GroupText}" FontSize="10" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" />
+                                            <TextBlock Text="{Binding Summary}" FontSize="11" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" ToolTip="{Binding Summary}" />
                                         </StackPanel>
-                                        <Border Grid.Column="2" Width="8" Height="8" CornerRadius="4" Background="#D0D5DD" VerticalAlignment="Top" Margin="0,5,0,0" ToolTip="{Binding StatusText}">
+                                        <Border Grid.Column="2" Width="8" Height="8" CornerRadius="4" Background="{DynamicResource IdleBrush}" VerticalAlignment="Top" Margin="0,5,0,0" ToolTip="{Binding StatusText}">
                                             <Border.Style>
                                                 <Style TargetType="Border">
                                                     <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsConnected}" Value="True"><Setter Property="Background" Value="#12B76A" /></DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsConnected}" Value="True"><Setter Property="Background" Value="{DynamicResource ConnectedBrush}" /></DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
                                             </Border.Style>
@@ -94,8 +129,8 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                         <StackPanel Visibility="{Binding HasNoVisibleServers, Converter={StaticResource BooleanToVisibility}}" VerticalAlignment="Center" Margin="12">
-                            <TextBlock Text="No servers to show" TextAlignment="Center" FontWeight="SemiBold" />
-                            <TextBlock Text="Add a server or clear the search." TextAlignment="Center" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,7,0,0" />
+                            <TextBlock Text="{Binding EmptyStateTitle}" TextAlignment="Center" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding EmptyStateDescription}" TextAlignment="Center" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,7,0,0" />
                         </StackPanel>
                     </Grid>
                     <StackPanel Grid.Row="3" Margin="0,14,0,0">
@@ -111,7 +146,7 @@
 
             <Grid Grid.Column="1" Margin="18,16,18,16">
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-                <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="6,5" MinHeight="43">
+                <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="6,5" MinHeight="43">
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                         <ListBox ItemsSource="{Binding Sessions.Tabs}" SelectedItem="{Binding Sessions.ActiveTab, Mode=TwoWay}"
@@ -120,10 +155,11 @@
                             <ListBox.ItemContainerStyle>
                                 <Style TargetType="ListBoxItem">
                                     <Setter Property="Padding" Value="0" /><Setter Property="Margin" Value="0,0,5,0" />
+                                    <Setter Property="FocusVisualStyle" Value="{StaticResource RelayFocusVisual}" />
                                     <Setter Property="Template">
                                         <Setter.Value><ControlTemplate TargetType="ListBoxItem">
                                             <Border x:Name="TabBorder" CornerRadius="5" Background="Transparent"><ContentPresenter /></Border>
-                                            <ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="TabBorder" Property="Background" Value="#EEF2FF" /></Trigger></ControlTemplate.Triggers>
+                                            <ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource SelectionBrush}" /></Trigger></ControlTemplate.Triggers>
                                         </ControlTemplate></Setter.Value>
                                     </Setter>
                                 </Style>
@@ -132,26 +168,26 @@
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                     <StackPanel Orientation="Horizontal" Margin="9,8,4,8">
-                                        <Ellipse Width="7" Height="7" Fill="#98A2B3" VerticalAlignment="Center" />
+                                        <Ellipse Width="7" Height="7" Fill="{DynamicResource IdleBrush}" VerticalAlignment="Center" />
                                         <TextBlock Text="{Binding Title}" Margin="7,0,0,0" MaxWidth="180" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                     </StackPanel>
                                     <Button Grid.Column="1" Content="×" Style="{StaticResource QuietButton}" FontSize="18" Padding="8,1" ToolTip="Disconnect and close this session" Click="CloseTab_Click" />
                                 </Grid>
                             </DataTemplate></ListBox.ItemTemplate>
                         </ListBox>
-                        <TextBlock Grid.Column="1" Text="{Binding Sessions.Tabs.Count, StringFormat={}{0} open}" Foreground="{StaticResource MutedBrush}" FontSize="11" VerticalAlignment="Center" Margin="12,0,8,0" />
+                        <TextBlock Grid.Column="1" Text="{Binding Sessions.Tabs.Count, StringFormat={}{0} open}" Foreground="{DynamicResource MutedBrush}" FontSize="11" VerticalAlignment="Center" Margin="12,0,8,0" />
                     </Grid>
                 </Border>
 
                 <Grid Grid.Row="1" Margin="0,12,0,0">
-                    <Border x:Name="WelcomePanel" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8">
+                    <Border x:Name="WelcomePanel" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8">
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420">
-                            <Border Width="64" Height="64" CornerRadius="18" Background="#EEF2FF" HorizontalAlignment="Center">
-                                <TextBlock Text="↔" Foreground="{StaticResource AccentBrush}" FontSize="34" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Border Width="64" Height="64" CornerRadius="18" Background="{DynamicResource PreviewBadgeBrush}" HorizontalAlignment="Center">
+                                <TextBlock Text="↔" Foreground="{DynamicResource AccentInkBrush}" FontSize="34" HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
                             <TextBlock Text="Your machines, one calm workspace" FontSize="23" FontWeight="SemiBold" TextAlignment="Center" Margin="0,22,0,0" />
                             <TextBlock Text="Select an RDP or SSH server and connect, or add a new remote machine. Sessions stay independent when you switch tabs."
-                                       Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" TextAlignment="Center" LineHeight="21" Margin="0,10,0,22" />
+                                       Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" TextAlignment="Center" LineHeight="21" Margin="0,10,0,22" />
                             <UniformGrid Columns="2" Width="310"><Button Content="＋ Add server" Style="{StaticResource PrimaryButton}" Click="AddServer_Click" Margin="0,0,5,0" /><Button Content="Connect selected" Style="{StaticResource SecondaryButton}" Click="ConnectSelected_Click" Margin="5,0,0,0" /></UniformGrid>
                         </StackPanel>
                     </Border>
@@ -159,7 +195,7 @@
                         <Grid.RowDefinitions><RowDefinition Height="36" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding Sessions.ActiveTab.StatusText}" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Sessions.ActiveTab.StatusText}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             <Button Grid.Column="1" Content="Reconnect" Style="{StaticResource QuietButton}" Click="ReconnectTab_Click" />
                             <Button Grid.Column="2" Content="Disconnect" Style="{StaticResource QuietButton}" Click="DisconnectTab_Click" />
                         </Grid>
@@ -178,10 +214,10 @@
             </Grid>
         </Grid>
 
-        <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+        <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
             <Grid Margin="18,0">
-                <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource MutedBrush}" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource MutedBrush}" Text="Local-first · No telemetry" />
+                <TextBlock Text="{Binding StatusMessage}" Foreground="{DynamicResource MutedBrush}" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource MutedBrush}" Text="Local-first · No telemetry" />
             </Grid>
         </Border>
     </Grid>

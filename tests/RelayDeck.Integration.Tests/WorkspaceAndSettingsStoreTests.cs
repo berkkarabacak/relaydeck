@@ -74,4 +74,29 @@ public sealed class WorkspaceAndSettingsStoreTests
         Assert.Equal(settings, await store.LoadAsync());
         await Assert.ThrowsAsync<InvalidDataException>(() => store.SaveAsync(settings with { Theme = (AppTheme)999 }));
     }
+
+    [Fact]
+    public async Task Settings_VersionOneWithoutTheme_LoadsLightAndPreservesOtherValues()
+    {
+        using var directory = new TemporaryDirectory();
+        var paths = new RelayDeckDataPaths(directory.Root);
+        Directory.CreateDirectory(directory.Root);
+        await File.WriteAllTextAsync(paths.SettingsFile, """
+            {
+              "schemaVersion": 1,
+              "data": {
+                "sidebarCollapsed": true,
+                "restoreWorkspace": false,
+                "reconnectOnRestore": true
+              }
+            }
+            """);
+
+        var restored = await new SettingsStore(paths).LoadAsync();
+
+        Assert.Equal(AppTheme.Light, restored.Theme);
+        Assert.True(restored.SidebarCollapsed);
+        Assert.False(restored.RestoreWorkspace);
+        Assert.True(restored.ReconnectOnRestore);
+    }
 }

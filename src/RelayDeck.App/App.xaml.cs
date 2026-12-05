@@ -21,7 +21,14 @@ public partial class App : Application
             var credentialProvider = new PromptCredentialProvider(credentials);
             var knownHosts = new KnownHostsStore(paths);
             var sessions = new RelaySessionFactory(credentialProvider, knownHosts, paths);
-            var viewModel = new MainViewModel(profiles, workspace, credentials, sessions);
+            var settings = new SettingsStore(paths);
+            var viewModel = new MainViewModel(
+                profiles,
+                workspace,
+                credentials,
+                sessions,
+                settings,
+                theme => ThemeManager.Apply(Resources, theme));
             MainWindow = new MainWindow(viewModel);
             MainWindow.Show();
         }
