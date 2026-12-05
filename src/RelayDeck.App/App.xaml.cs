@@ -22,14 +22,18 @@ public partial class App : Application
             var knownHosts = new KnownHostsStore(paths);
             var sessions = new RelaySessionFactory(credentialProvider, knownHosts, paths);
             var settings = new SettingsStore(paths);
+            var diagnostics = new LocalDiagnosticLog(paths);
+            var transfer = new ConfigurationTransferService(paths);
             var viewModel = new MainViewModel(
                 profiles,
                 workspace,
                 credentials,
                 sessions,
                 settings,
-                theme => ThemeManager.Apply(Resources, theme));
-            MainWindow = new MainWindow(viewModel);
+                theme => ThemeManager.Apply(Resources, theme),
+                transfer,
+                diagnostics);
+            MainWindow = new MainWindow(viewModel, paths.LogsDirectory);
             MainWindow.Show();
         }
         catch (Exception exception) when (exception is IOException or InvalidOperationException or UnauthorizedAccessException)

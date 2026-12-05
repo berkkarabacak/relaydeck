@@ -87,6 +87,15 @@ Decision: Every palette brush consumer uses `DynamicResource`; theme changes rep
 
 Consequences: Compiled XAML can freeze directly mutated brushes, and mixed static/dynamic consumers can produce inconsistent colors. Resource replacement avoids both behaviors and was verified with actual WPF elements and interactive light/dark switching. Existing settings fields are preserved when the theme is saved, failed saves restore the previous theme, and settings/theme data contains no credentials.
 
+## D-010 — Migrate only allow-listed profiles and keep diagnostics local
+
+Status: **Accepted**
+Source: RD-021 implementation and local Windows validation
+
+Decision: Configuration transfer uses a versioned envelope with explicit root, data, and profile fields; unsupported, duplicate, wrongly typed, malformed, oversized, and semantically invalid data is rejected. Credential references have no export representation and are always cleared on import. Existing profile IDs are skipped, the complete valid profile set is saved before UI state changes, and private-key paths remain non-secret configuration without key contents. Local diagnostics are best-effort, redacted, limited to current/previous 256 KiB files, and record fixed categories rather than raw exception messages.
+
+Consequences: Profiles can move without moving credentials or SSH trust. Users must re-enter credentials and verify key paths after import. Repeating an import is safe, but existing profiles are not updated by a transfer. Diagnostics remain local and bounded, and logging failures cannot interrupt application actions. These controls do not replace authenticated protocol tests, malicious-input review, or the final security gate.
+
 ## Decision log
 
 | ID | Decision | Status | Revisit trigger |
@@ -100,3 +109,4 @@ Consequences: Compiled XAML can freeze directly mutated brushes, and mixed stati
 | D-007 | VNC deferred | Accepted | Explicit release-scope decision |
 | D-008 | Preview implementation is not release validation | Accepted | Authenticated RD-006 and release-gate results |
 | D-009 | Dynamic palette-resource replacement | Accepted | WPF platform/theme behavior changes |
+| D-010 | Allow-listed profile transfer and local diagnostics | Accepted | Migration/security findings or schema evolution |

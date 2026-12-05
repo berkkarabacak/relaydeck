@@ -41,6 +41,14 @@ dotnet test RelayDeck.sln --configuration Release
 
 A workspace-local SDK may be used during development. The `.dotnet/` and `.tools/` directories are ignored and are not distributed with the source.
 
+## Configuration import/export and diagnostics
+
+Use **Tools → Export configuration…** to save server profiles in a strict, versioned JSON format. Exports accept at most 1,000 profiles and deliberately omit passwords, passphrases, tokens, private-key contents, and credential references. Private-key paths remain non-secret configuration and must be verified after import. Only server profiles are transferred; workspace state, themes, and trusted SSH host keys are not exported.
+
+Use **Tools → Import configuration…** to import files up to 1 MiB. RelayDeck validates the complete file before saving anything. Existing profile IDs are left unchanged, new profiles receive no credential reference, and repeated imports do not create duplicates. Re-enter credentials before connecting.
+
+**Tools → Open diagnostics folder** opens the local `logs` directory. Best-effort redacted diagnostics use a current and previous file, each limited to 256 KiB under normal operation. Logs contain fixed event categories, counts, and error types rather than raw exception messages; they are local-only and are not telemetry. Automated redaction and bounds checks supplement, but do not replace, the final security review.
+
 ## Keeping remote shells across disconnects
 
 Install `tmux` on the remote Linux host, then run `tmux new -A -s relaydeck` inside the RelayDeck terminal. This creates or reattaches to a remote session named `relaydeck`. After reconnecting SSH, run the same command to attach again.

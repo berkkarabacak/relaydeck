@@ -9,6 +9,8 @@ public sealed class MainViewModel : ObservableObject
     private readonly IServerProfileStore _profileStore;
     private readonly ICredentialStore _credentialStore;
     private readonly ISettingsStore? _settingsStore;
+    private readonly IConfigurationTransferService? _configurationTransfer;
+    private readonly ILocalDiagnostics? _diagnostics;
     private readonly Action<AppTheme>? _applyTheme;
     private AppSettings _settings = AppSettings.Default;
     private AppTheme _currentTheme = AppSettings.Default.Theme;
@@ -18,6 +20,7 @@ public sealed class MainViewModel : ObservableObject
     private bool _storageHealthy = true;
     private bool _settingsHealthy = true;
     private bool _themeChangeInProgress;
+    private bool _configurationTransferInProgress;
     private bool _initialized;
     private bool _shutdown;
 
@@ -27,11 +30,15 @@ public sealed class MainViewModel : ObservableObject
         ICredentialStore credentialStore,
         ISessionFactory sessionFactory,
         ISettingsStore? settingsStore = null,
-        Action<AppTheme>? applyTheme = null)
+        Action<AppTheme>? applyTheme = null,
+        IConfigurationTransferService? configurationTransfer = null,
+        ILocalDiagnostics? diagnostics = null)
     {
         _profileStore = profileStore ?? throw new ArgumentNullException(nameof(profileStore));
         _credentialStore = credentialStore ?? throw new ArgumentNullException(nameof(credentialStore));
         _settingsStore = settingsStore;
+        _configurationTransfer = configurationTransfer;
+        _diagnostics = diagnostics;
         _applyTheme = applyTheme;
         Sessions = new SessionCoordinator(sessionFactory, workspaceStore);
         Sessions.SessionStateChanged += (_, _) => RefreshSessionStates();
@@ -190,6 +197,142 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
+    public async Task<bool> ExportServersAsync(string destinationPath, CancellationToken cancellationToken = default)
+    {
+        if (_configurationTransfer is null || !_storageHealthy || Servers.Count == 0)
+        {
+            StatusMessage = Servers.Count == 0
+                ? "Add a server before exporting a configuration."
+                : "Configuration export is unavailable until the saved configuration is readable.";
+            return false;
+        }
+
+        if (_configurationTransferInProgress)
+        {
+            StatusMessage = "Another configuration import or export is still running.";
+            return false;
+        }
+
+        _configurationTransferInProgress = true;
+        try
+        {
+            var profiles = Servers.Select(server => server.Profile).ToArray();
+            await _configurationTransfer.ExportAsync(destinationPath, profiles, cancellationToken);
+            StatusMessage = $"Exported {profiles.Length} servers without passwords, passphrases, or private-key contents.";
+            await LogDiagnosticAsync("configuration.export.completed", $"Exported profile count: {profiles.Length}.");
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exception) when (IsExternalDataException(exception))
+        {
+            StatusMessage = "The configuration could not be exported. Choose a valid writable file and retry.";
+            await LogFailureAsync("configuration.export.failed", exception);
+            return false;
+        }
+        finally
+        {
+            _configurationTransferInProgress = false;
+        }
+    }
+
+    public async Task<ConfigurationImportResult?> ImportServersAsync(string sourcePath, CancellationToken cancellationToken = default)
+    {
+        if (_configurationTransfer is null || !_storageHealthy)
+        {
+            StatusMessage = "Configuration import is unavailable until the saved configuration is readable.";
+            return null;
+        }
+
+        if (_configurationTransferInProgress)
+        {
+            StatusMessage = "Another configuration import or export is still running.";
+            return null;
+        }
+
+        _configurationTransferInProgress = true;
+        try
+        {
+            var imported = await _configurationTransfer.ImportAsync(sourcePath, cancellationToken);
+            var existingIds = Servers.Select(server => server.Id).ToHashSet();
+            var additions = imported.Where(profile => !existingIds.Contains(profile.Id)).ToArray();
+            var skipped = imported.Count - additions.Length;
+            if (additions.Length > 0)
+            {
+                // Validate and atomically persist the complete set before changing the UI.
+                var snapshot = Servers.Select(server => server.Profile).Concat(additions).ToArray();
+                await _profileStore.SaveAsync(snapshot, cancellationToken);
+                foreach (var profile in additions)
+                {
+                    Servers.Add(new ServerProfileItemViewModel(profile));
+                }
+
+                ApplyFilter();
+                SelectedServer ??= VisibleServers.FirstOrDefault();
+                OnPropertyChanged(nameof(HasServers));
+            }
+
+            StatusMessage = additions.Length == 0
+                ? $"No new servers imported. {skipped} existing profiles were left unchanged. Credentials are never imported."
+                : $"Imported {additions.Length} servers; {skipped} existing profiles were left unchanged. Re-enter credentials and verify private-key paths before connecting.";
+            await LogDiagnosticAsync(
+                "configuration.import.completed",
+                $"Imported profile count: {additions.Length}. Existing profiles skipped: {skipped}.");
+            return new ConfigurationImportResult(additions.Length, skipped);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exception) when (IsExternalDataException(exception))
+        {
+            StatusMessage = "The configuration could not be imported. Your saved servers were not changed. Check the file version and contents.";
+            await LogFailureAsync("configuration.import.failed", exception);
+            return null;
+        }
+        finally
+        {
+            _configurationTransferInProgress = false;
+        }
+    }
+
+    internal Task LogDiagnosticAsync(string eventName, string detail) => LogSafeAsync(eventName, detail);
+
+    private Task LogFailureAsync(string eventName, Exception exception)
+    {
+        var category = exception switch
+        {
+            InvalidDataException => "Invalid or unsupported configuration data",
+            UnauthorizedAccessException => "Access to the selected local file was denied",
+            IOException => "A local file operation failed",
+            ArgumentException => "The selected file path is invalid",
+            _ => "The requested data operation is not supported",
+        };
+        return LogSafeAsync(eventName, $"Error type: {exception.GetType().FullName}. Category: {category}.");
+    }
+
+    private async Task LogSafeAsync(string eventName, string detail)
+    {
+        if (_diagnostics is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _diagnostics.WriteAsync(eventName, detail);
+        }
+        catch (Exception)
+        {
+            // Diagnostics are best-effort and must not interrupt the user's action.
+        }
+    }
+
+    private static bool IsExternalDataException(Exception exception) => exception
+        is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or NotSupportedException;
+
     public async Task<bool> SaveServerAsync(
         ServerEditorViewModel editor,
         string credential,
@@ -330,11 +473,15 @@ public sealed class MainViewModel : ObservableObject
             return;
         }
 
-        await Sessions.ConnectAsync(SelectedServer.Profile, cancellationToken);
+        var profile = SelectedServer.Profile;
+        await Sessions.ConnectAsync(profile, cancellationToken);
         OnPropertyChanged(nameof(HasSessions));
         if (Sessions.LastError is not null)
         {
             StatusMessage = Sessions.LastError;
+            await LogDiagnosticAsync(
+                "session.connect.failed",
+                $"Protocol: {profile.Protocol}. The session coordinator returned a sanitized connection error.");
         }
     }
 
