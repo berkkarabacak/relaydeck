@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using RelayDeck.Core;
 using RelayDeck.Protocols.Rdp;
+using RelayDeck.Protocols.Ssh;
 
 namespace RelayDeck.App;
 
@@ -69,10 +70,10 @@ public partial class MainWindow : Window
     }
 
     private async void ConnectSelected_Click(object sender, RoutedEventArgs e) =>
-        await RunUiActionAsync(() => _viewModel.ConnectSelectedAsync());
+        await RunUiActionAsync(ConnectAndReviewAsync);
 
     private async void ServerList_MouseDoubleClick(object sender, MouseButtonEventArgs e) =>
-        await RunUiActionAsync(() => _viewModel.ConnectSelectedAsync());
+        await RunUiActionAsync(ConnectAndReviewAsync);
 
     private async void CloseTab_Click(object sender, RoutedEventArgs e)
     {
@@ -92,9 +93,14 @@ public partial class MainWindow : Window
 
     private async void ReconnectTab_Click(object sender, RoutedEventArgs e)
     {
-        if (_viewModel.Sessions.ActiveTab is not null)
+        var tab = _viewModel.Sessions.ActiveTab;
+        if (tab is not null)
         {
-            await RunUiActionAsync(() => _viewModel.Sessions.ReconnectAsync(_viewModel.Sessions.ActiveTab.Id));
+            await RunUiActionAsync(async () =>
+            {
+                await _viewModel.Sessions.ReconnectAsync(tab.Id);
+                await ReviewSshHostKeyAsync();
+            });
         }
     }
 
@@ -109,6 +115,42 @@ public partial class MainWindow : Window
 
         var password = dialog.ReadAndClearPassword();
         await RunUiActionAsync(() => _viewModel.SaveServerAsync(editor, password));
+    }
+
+    private async Task ConnectAndReviewAsync()
+    {
+        await _viewModel.ConnectSelectedAsync();
+        await ReviewSshHostKeyAsync();
+    }
+
+    private async Task ReviewSshHostKeyAsync()
+    {
+        var tab = _viewModel.Sessions.ActiveTab;
+        if (tab?.Session is not SshTerminalSession terminal
+            || terminal.Ssh.PendingHostKey is not { } presented
+            || terminal.Ssh.PendingHostKeyDecision is not (SshHostKeyTrustDecision.Unknown or SshHostKeyTrustDecision.Changed))
+        {
+            return;
+        }
+
+        var trusted = terminal.Ssh.PendingTrustedHostKey;
+        var dialog = new HostKeyReviewWindow(presented, trusted) { Owner = this };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        if (trusted is null)
+        {
+            await terminal.Ssh.TrustUnknownHostKeyAsync();
+        }
+        else
+        {
+            await terminal.Ssh.TrustChangedHostKeyAsync(trusted.HostKey.Fingerprint);
+        }
+
+        await _viewModel.Sessions.ReconnectAsync(tab.Id);
+        RefreshSessionContent();
     }
 
     private void Sessions_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -142,7 +184,8 @@ public partial class MainWindow : Window
 
     private void SessionTab_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (ReferenceEquals(sender, _viewModel.Sessions.ActiveTab) && e.PropertyName == nameof(SessionTabViewModel.State))
+        if (ReferenceEquals(sender, _viewModel.Sessions.ActiveTab)
+            && e.PropertyName is nameof(SessionTabViewModel.State) or nameof(SessionTabViewModel.RenderingError))
         {
             RefreshSessionContent();
         }
@@ -155,14 +198,37 @@ public partial class MainWindow : Window
         ActiveSessionPanel.Visibility = tab is null ? Visibility.Collapsed : Visibility.Visible;
         SessionContent.Content = null;
 
-        if (tab?.Session is RdpSession rdp && tab.State is SessionState.Connecting or SessionState.Connected or SessionState.Disconnecting)
+        if (tab is { RenderingError: null }
+            && tab.State is SessionState.Connecting or SessionState.Connected or SessionState.Disconnecting)
         {
-            SessionContent.Content = rdp.View;
-            SessionMessage.Visibility = Visibility.Collapsed;
+            if (tab.Session is RdpSession rdp)
+            {
+                SessionContent.Content = rdp.View;
+            }
+            else if (tab.Session is SshTerminalSession terminal)
+            {
+                terminal.View.ErrorOccurred -= Terminal_ErrorOccurred;
+                terminal.View.ErrorOccurred += Terminal_ErrorOccurred;
+                SessionContent.Content = terminal.View;
+            }
         }
-        else
+
+        SessionMessage.Visibility = SessionContent.Content is null ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void Terminal_ErrorOccurred(object? sender, string diagnostic)
+    {
+        var tab = _viewModel.Sessions.Tabs.FirstOrDefault(item =>
+            item.Session is SshTerminalSession terminal && ReferenceEquals(terminal.View, sender));
+        if (tab is null)
         {
-            SessionMessage.Visibility = Visibility.Visible;
+            return;
+        }
+
+        tab.SetRenderingError(diagnostic);
+        if (ReferenceEquals(tab, _viewModel.Sessions.ActiveTab))
+        {
+            RefreshSessionContent();
         }
     }
 

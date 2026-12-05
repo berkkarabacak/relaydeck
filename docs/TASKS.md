@@ -128,10 +128,10 @@
 
 - **Objective:** Embed an interactive terminal connected to the SSH shell stream.
 - **Allowed scope:** Terminal WebView2 host and JavaScript assets in `RelayDeck.App`, narrow SSH bridge updates, D-005, and tests; no general-purpose browser UI.
-- **Dependencies:** RD-007, RD-011.
+- **Dependencies:** RD-007 and the merged RD-011 transport preview under D-008. Real Linux acceptance remains separately release-blocking.
 - **Acceptance criteria:** Input/output, ANSI colors, Unicode, resize, copy/paste, and multiple terminals work; messages are session-isolated; tab switching preserves the shell; WebView2/JavaScript failures are visible and disposable.
 - **Required tests:** Bridge/unit tests and real Linux checks for interactive commands, colors, Unicode, resize, clipboard, background tabs, multiple terminals, failed runtime initialization, and repeated disposal.
-- **Status:** Not started.
+- **Status:** In progress — issue #21. Local WebView2 checks passed for queued ANSI/Unicode output, keyboard input, single-paste clipboard shortcuts, resize, two-terminal isolation, persistent views, navigation blocking, visible missing-asset errors, initialization retry, repeated disposal, and clean exit using simulated transports. Real Linux terminal acceptance remains required.
 
 ## RD-013 — SSH key authentication and terminal hardening
 

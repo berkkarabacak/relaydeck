@@ -80,7 +80,7 @@ public sealed class MainViewModel : ObservableObject
             RefreshSessionStates();
             StatusMessage = profiles.Count == 0
                 ? "Add a server to begin."
-                : "Ready. Double-click an RDP server to connect.";
+                : "Ready. Double-click an RDP or SSH server to connect.";
             OnPropertyChanged(nameof(HasSessions));
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
@@ -226,12 +226,6 @@ public sealed class MainViewModel : ObservableObject
         if (SelectedServer is null)
         {
             StatusMessage = "Select a saved server first.";
-            return;
-        }
-
-        if (!SelectedServer.CanConnect)
-        {
-            StatusMessage = "SSH profiles can be saved, but terminal connections are not available in this RDP preview.";
             return;
         }
 

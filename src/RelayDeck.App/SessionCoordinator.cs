@@ -239,6 +239,13 @@ public sealed class SessionCoordinator : ObservableObject, IAsyncDisposable
 
     private void OnSessionStateChanged(object? sender, SessionStateChangedEventArgs args)
     {
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher?.CheckAccess() == false)
+        {
+            _ = dispatcher.BeginInvoke(new Action(() => OnSessionStateChanged(sender, args)));
+            return;
+        }
+
         var tab = FindTab(args.Snapshot.SessionId);
         if (tab is null || !ReferenceEquals(tab.Session, sender))
         {

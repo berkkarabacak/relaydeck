@@ -121,7 +121,10 @@ Do not launch or re-parent `mstsc.exe`. Drive redirection is off by default, and
 - SSH output is delivered as a stream to the terminal view without interpreting terminal escape sequences in the protocol project.
 - `RelayDeck.App` hosts xterm.js in WebView2. A narrow JavaScript bridge handles input, output, resize, copy/paste, disposal, and terminal errors.
 - The bridge must serialize session identity with messages so output cannot leak between terminals.
-- WebView2 initialization and terminal JavaScript errors become user-visible connection diagnostics rather than silent failures.
+- WebView2 initialization and terminal JavaScript errors become user-visible connection diagnostics rather than silent failures. Failed initialization can be retried without duplicating event handlers, and disposal is idempotent.
+- RD-012 pins WebView2 SDK 1.0.4370.26, xterm.js 6.0.0, and addon-fit 0.11.0. The vendored MIT-licensed assets use a local virtual host and restrictive CSP; external navigation, new windows, browser accelerators, dev tools, and credential-related browser features are disabled.
+- Terminal messages carry the stable session ID. Input/copy payloads and JSON messages are size-bounded, output uses base64 rather than script interpolation, and up to 4 MiB of early output is queued before readiness.
+- Local WebView2 smoke checks with simulated transports passed for queued ANSI/Unicode output, keyboard input, one-paste clipboard behavior, resizing, two-terminal isolation, persistent views, external-navigation blocking, missing-asset diagnostics, initialization retry, repeated disposal, and clean process exit. These checks do not authenticate a Linux endpoint or satisfy RD-011/RD-015.
 
 Documentation will recommend `tmux` on the remote host for persistence across client disconnects; RelayDeck does not pretend that a disconnected local SSH shell remains alive by itself.
 

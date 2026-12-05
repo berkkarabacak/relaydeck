@@ -49,6 +49,8 @@ Consequences: Core and SSH transport remain testable without a browser control. 
 
 RD-011 transport detail: host-key callbacks only compare the presented public identity with the previously persisted record. Rejected keys become pending review data; only separate explicit trust actions may add or replace a record. Changed-key replacement also checks the reviewed previous fingerprint inside the store's serialized update. This does not mark D-005's terminal portion or real Linux validation complete.
 
+RD-012 terminal detail: the preview uses pinned, vendored xterm.js assets inside a locked-down local WebView2 virtual host. A bounded session-identified JSON/base64 bridge isolates terminal data. Local simulated-transport UI checks passed, including a regression fix that prevents Chromium and the bridge from pasting the same clipboard value twice. Failed initialization is retryable and terminal views persist across tab switches. Real Linux interaction remains required before D-005 is accepted.
+
 ## D-006 — Do not fake interactive protocol validation
 
 Status: **Accepted**

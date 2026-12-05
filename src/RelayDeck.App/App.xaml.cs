@@ -19,7 +19,8 @@ public partial class App : Application
             var workspace = new WorkspaceStore(paths);
             var credentials = new WindowsCredentialStore();
             var credentialProvider = new PromptCredentialProvider(credentials);
-            var sessions = new RelaySessionFactory(credentialProvider);
+            var knownHosts = new KnownHostsStore(paths);
+            var sessions = new RelaySessionFactory(credentialProvider, knownHosts, paths);
             var viewModel = new MainViewModel(profiles, workspace, credentials, sessions);
             MainWindow = new MainWindow(viewModel);
             MainWindow.Show();
