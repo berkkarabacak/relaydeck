@@ -169,4 +169,4 @@ UI components, infrastructure, tests, and documentation can proceed in parallel 
 
 ## Next implementation slice
 
-**RD-021** safe import/export and redacted diagnostics are complete locally under issue #27. The next engineering priority is authenticated RDP and Linux endpoint validation for RD-006 and RD-011–RD-013, followed by the applicable release gates. Advanced layouts remain blocked on RD-016, SFTP remains blocked on RD-019, and packaging remains behind security/performance qualification. Local preview, migration, generated-key, and simulated-transport checks do not satisfy those dependencies.
+Implement the isolated **RD-020** SFTP preview under issue #29 after the D-008 sequencing revision merges. This changes only preview order: RD-019 remains the v0.3 gate, RD-020 cannot be marked Done without real Linux acceptance, and RD-022 remains blocked. Authenticated RDP/Linux validation is still required; advanced layouts remain blocked on RD-016, and packaging remains behind security/performance qualification. Local preview, migration, generated-key, and simulated-transport checks do not satisfy those gates.

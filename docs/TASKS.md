@@ -200,10 +200,10 @@
 
 - **Objective:** Add simple secure upload/download and directory navigation over SSH.
 - **Allowed scope:** SFTP operations in `RelayDeck.Protocols.Ssh`, file-browser UI/view models in `RelayDeck.App`, and tests; no general local file-manager replacement.
-- **Dependencies:** RD-013, RD-019.
+- **Dependencies:** For preview implementation, the merged RD-013 SSH preview, RD-021, and the accepted D-008 sequencing revision. RD-019 remains the v0.3 release gate rather than a technical dependency of this isolated preview. Real Linux acceptance is required before this task is Done or RD-022 passes.
 - **Acceptance criteria:** Directory listing/navigation, upload, download, overwrite confirmation, progress, cancellation, and actionable errors work asynchronously; local/remote paths are distinguished; secrets are not logged; file operations are isolated per session.
 - **Required tests:** Automated path/error/state tests and real Linux upload/download, large-file progress, cancellation, overwrite, permissions, disconnect, and concurrent-session cases with disposable files.
-- **Status:** Not started.
+- **Status:** In progress — issue #29. Preview sequencing is explicitly authorized; implementation and local checks may proceed, but real Linux acceptance remains incomplete and prevents Done status.
 
 ## RD-021 — Configuration import/export, duplication, and diagnostics
 

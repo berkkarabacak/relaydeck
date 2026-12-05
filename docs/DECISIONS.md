@@ -74,9 +74,9 @@ Consequences: Earlier releases remain focused and no unused “future protocol�
 
 Status: **Accepted**
 
-Decision: Basic shell and protocol implementation may proceed after the locally verified five-host RDP construction test. SSH transport preview work may proceed after Core, credential storage, and the local shell are available, before RD-010; it still requires the host-key protections in D-002 and the SSH security invariants. Authenticated RDP and Linux checks remain open and block every applicable release gate. Advanced layouts remain blocked on RD-016, and preview code/artifacts must not be described as stable or user-ready.
+Decision: Basic shell and protocol implementation may proceed after the locally verified five-host RDP construction test. SSH transport preview work may proceed after Core, credential storage, and the local shell are available, before RD-010; it still requires the host-key protections in D-002 and the SSH security invariants. An isolated SFTP preview may proceed after the merged RD-013 SSH preview and RD-021 diagnostics, before RD-019, because it reuses the existing SSH path and does not depend on RDP host re-parenting or advanced layouts. Authenticated RDP and Linux checks remain open and block every applicable release gate. Advanced layouts remain blocked on RD-016, and preview code/artifacts must not be described as stable or user-ready.
 
-Consequences: Development is not halted solely by unavailable external endpoints, while the specification's real-session requirements and D-006 remain intact. RD-010 explicitly depends on the authenticated RD-006 checks. RD-011 cannot be marked Done until its real Linux acceptance checks pass, and neither RD-010 nor RD-015 is advanced by fake-transport tests.
+Consequences: Development is not halted solely by unavailable external endpoints, while the specification's real-session requirements and D-006 remain intact. RD-010 explicitly depends on the authenticated RD-006 checks. RD-011 and RD-020 cannot be marked Done until their real Linux acceptance checks pass, and neither RD-010, RD-015, RD-019, nor RD-022 is advanced by fake-transport tests. RD-019 remains the required v0.3 gate; only the preview implementation order changes.
 
 ## D-009 — Replace palette resources for immediate WPF theme changes
 
