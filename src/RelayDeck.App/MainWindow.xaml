@@ -9,7 +9,7 @@
         <Grid.RowDefinitions><RowDefinition Height="56" /><RowDefinition Height="*" /><RowDefinition Height="32" /></Grid.RowDefinitions>
         <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
             <Grid Margin="20,0">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="248" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="248" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Border Width="31" Height="31" CornerRadius="8" Background="{DynamicResource AccentBrush}">
                         <TextBlock Text="R" Foreground="White" FontWeight="Bold" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -20,7 +20,22 @@
                 <Button Grid.Column="2" Content="{Binding ThemeToggleText}" Style="{StaticResource QuietButton}"
                         Click="ToggleTheme_Click" Padding="10,5" Margin="0,0,12,0"
                         AutomationProperties.Name="{Binding ThemeToggleToolTip}" ToolTip="{Binding ThemeToggleToolTip}" />
-                <Border Grid.Column="3" Background="{DynamicResource PreviewBadgeBrush}" CornerRadius="10" Padding="10,4" VerticalAlignment="Center">
+                <Button x:Name="ToolsButton" Grid.Column="3" Content="Tools" Style="{StaticResource QuietButton}"
+                        Click="Tools_Click" Padding="10,5" Margin="0,0,12,0" AutomationProperties.Name="Configuration and diagnostics tools">
+                    <Button.ContextMenu>
+                        <ContextMenu Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource InkBrush}"
+                                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="3">
+                            <MenuItem Header="Import configuration…" Click="ImportConfiguration_Click"
+                                      ToolTip="Import validated non-secret profiles; existing profile IDs are left unchanged" />
+                            <MenuItem Header="Export configuration…" Click="ExportConfiguration_Click"
+                                      ToolTip="Export profiles without passwords, passphrases, credential references, or private-key contents" />
+                            <Separator />
+                            <MenuItem Header="Open diagnostics folder" Click="OpenDiagnostics_Click"
+                                      ToolTip="Open the local-only, redacted diagnostic log folder" />
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
+                <Border Grid.Column="4" Background="{DynamicResource PreviewBadgeBrush}" CornerRadius="10" Padding="10,4" VerticalAlignment="Center">
                     <TextBlock Text="DEVELOPMENT PREVIEW" Foreground="{DynamicResource AccentInkBrush}" FontSize="10" FontWeight="SemiBold" />
                 </Border>
             </Grid>

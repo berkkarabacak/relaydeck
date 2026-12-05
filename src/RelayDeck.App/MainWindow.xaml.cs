@@ -13,11 +13,13 @@ namespace RelayDeck.App;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _viewModel;
+    private readonly string? _diagnosticsDirectory;
     private bool _closeComplete;
 
-    public MainWindow(MainViewModel viewModel)
+    public MainWindow(MainViewModel viewModel, string? diagnosticsDirectory = null)
     {
         _viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+        _diagnosticsDirectory = diagnosticsDirectory;
         InitializeComponent();
         DataContext = viewModel;
         ConfigureServerGrouping(viewModel.VisibleServers);
@@ -144,6 +146,64 @@ public partial class MainWindow : Window
                 await ReviewSshHostKeyAsync();
             });
         }
+    }
+
+    private void Tools_Click(object sender, RoutedEventArgs e)
+    {
+        ToolsButton.ContextMenu.PlacementTarget = ToolsButton;
+        ToolsButton.ContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        ToolsButton.ContextMenu.IsOpen = true;
+    }
+
+    private async void ImportConfiguration_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Import RelayDeck servers",
+            Filter = "RelayDeck configuration (*.relaydeck.json)|*.relaydeck.json|JSON files (*.json)|*.json",
+            CheckFileExists = true,
+            Multiselect = false,
+        };
+        if (dialog.ShowDialog(this) == true)
+        {
+            await RunUiActionAsync(() => _viewModel.ImportServersAsync(dialog.FileName));
+        }
+    }
+
+    private async void ExportConfiguration_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Export RelayDeck servers without credentials",
+            Filter = "RelayDeck configuration (*.relaydeck.json)|*.relaydeck.json|JSON files (*.json)|*.json",
+            FileName = $"relaydeck-{DateTime.Now:yyyy-MM-dd}.relaydeck.json",
+            AddExtension = true,
+            OverwritePrompt = true,
+        };
+        if (dialog.ShowDialog(this) == true)
+        {
+            await RunUiActionAsync(() => _viewModel.ExportServersAsync(dialog.FileName));
+        }
+    }
+
+    private async void OpenDiagnostics_Click(object sender, RoutedEventArgs e)
+    {
+        if (_diagnosticsDirectory is null)
+        {
+            return;
+        }
+
+        await RunUiActionAsync(async () =>
+        {
+            await _viewModel.LogDiagnosticAsync("diagnostics.opened", "The local diagnostics folder was opened by the user.");
+            System.IO.Directory.CreateDirectory(_diagnosticsDirectory);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "explorer.exe",
+                Arguments = $"\"{_diagnosticsDirectory}\"",
+                UseShellExecute = true,
+            });
+        });
     }
 
     private async void OpenEditor(ServerProfile? profile)
@@ -283,8 +343,9 @@ public partial class MainWindow : Window
         catch (OperationCanceledException)
         {
         }
-        catch (Exception)
+        catch (Exception exception)
         {
+            await _viewModel.LogDiagnosticAsync("ui.action.failed", $"Error type: {exception.GetType().FullName}.");
             MessageBox.Show(this, "The action could not be completed. Other sessions were left open.", "RelayDeck", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }

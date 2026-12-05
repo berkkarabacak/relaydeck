@@ -212,7 +212,7 @@
 - **Dependencies:** RD-004, RD-007, RD-013; may be split into child issues for import/export, duplication, and diagnostics.
 - **Acceptance criteria:** Export excludes all secrets; import validates versions/data and handles ID conflicts without destroying existing profiles; duplication creates a distinct safe profile; diagnostics redact sensitive values and explain common failures.
 - **Required tests:** Round-trip, malformed/unsupported import, conflict, duplicate-reference, redaction, and log/export secret scans plus manual usability checks.
-- **Status:** Not started.
+- **Status:** Done — issue #27. The local Release suite passed with 34 Core and 123 integration tests; JavaScript syntax, patch-format, scoped secret-scan, and direct/transitive NuGet vulnerability checks passed. Real Windows file-dialog checks covered export, import into separate isolated storage, stable IDs, grouping/search, cleared credential references, repeat-import skipping, malformed-import byte preservation, diagnostics Explorer launch, restart persistence, Tools in both themes, and clean shutdown. Automated tests cover safe duplication, bounded/redacted logs, overlapping operations, and malformed/unsupported data. No remote endpoint was contacted; authenticated protocol and release gates remain unchanged.
 
 ## RD-022 — v0.4 productivity validation
 
