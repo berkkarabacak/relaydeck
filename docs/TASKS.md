@@ -86,7 +86,7 @@
 - **Dependencies:** RD-003, RD-004, RD-005, and the locally verified portion of RD-006. This authorizes preview implementation only, not release sign-off.
 - **Acceptance criteria:** Users can add/edit/delete RDP profiles with essential fields first; port defaults follow protocol; password/key input is never persisted by the view model; double-click raises a connect request; light-theme baseline is usable and workspace receives most window space.
 - **Required tests:** View-model validation/command tests, persistence integration tests, and manual Windows UI checks for navigation, validation, credential prompting, and error display.
-- **Status:** Not started.
+- **Status:** Done — issue #15. Server add/edit/delete/duplicate, search, credential prompting, and clean WPF shutdown were exercised locally.
 
 ## RD-008 — Production RDP session adapter
 
@@ -95,16 +95,16 @@
 - **Dependencies:** RD-003, RD-005, and the locally verified portion of RD-006. Real RDP acceptance remains release-blocking under RD-006/RD-010.
 - **Acceptance criteria:** NLA and certificate behavior match security requirements; clipboard works; drive redirection defaults off; resize/dynamic resolution and lifecycle events work; multiple controls are independent; late events are ignored; disconnect/dispose occurs on the correct thread.
 - **Required tests:** Automated event/state tests where isolateable and real RDP tests for authentication, certificates, redirection defaults, resizing, focus, failure mapping, reconnect, and repeated cleanup.
-- **Status:** Not started.
+- **Status:** In progress — issue #16. The preview adapter, secure settings, STA lifecycle, polling grace period, and stale-attempt protection are implemented; authenticated RDP acceptance remains open.
 
 ## RD-009 — Session coordinator and tabbed workspace
 
 - **Objective:** Coordinate multiple simultaneous sessions and present them in a responsive tabbed interface.
 - **Allowed scope:** `RelayDeck.App` session coordinator, tab strip/view models, and integration tests; protocol internals remain in their adapters.
-- **Dependencies:** RD-007, RD-008.
+- **Dependencies:** RD-007 and the preview portion of RD-008; real multi-session acceptance remains release-blocking.
 - **Acceptance criteria:** Double-click connects; tabs can be selected/closed; switching does not disconnect; closing disconnects only its client; duplicate connect behavior is defined; status/errors update asynchronously; reconnect works; no network operation freezes the UI.
 - **Required tests:** Coordinator state/concurrency tests and real RDP checks for multiple sessions, rapid switching, close/reconnect, failure recovery, and UI responsiveness.
-- **Status:** Not started.
+- **Status:** In progress — issue #17. Fake-session concurrency/lifecycle tests and local UI checks passed; real multi-RDP reconnect, focus, and responsiveness checks remain open.
 
 ## RD-010 — v0.1 release validation
 

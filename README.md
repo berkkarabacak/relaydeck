@@ -6,7 +6,7 @@ The application uses proven connection technologies rather than implementing rem
 
 ## Development status
 
-RelayDeck is in the **M0 foundation stage**. There is no usable release yet. The current work establishes the solution, repository, quality gates, and RDP hosting feasibility before feature implementation.
+RelayDeck has a **development-preview RDP shell**: saved server management, credential prompting, independent session tabs, reconnect/disconnect controls, and disconnected workspace restoration. Local tests verify the UI flow and five real ActiveX control hosts, but no authenticated remote endpoint has been tested. SSH, advanced layouts, installers, and release qualification remain in progress. This is not yet a stable public release.
 
 ## Principles
 

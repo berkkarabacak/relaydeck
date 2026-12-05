@@ -104,10 +104,16 @@ public sealed record ServerProfile
             throw new InvalidOperationException("An empty profile ID cannot be duplicated.");
         }
 
+        var trimmedName = DisplayName.Trim();
+        if (trimmedName.Length > 93)
+        {
+            trimmedName = trimmedName[..93].TrimEnd();
+        }
+
         return this with
         {
             Id = Guid.NewGuid(),
-            DisplayName = $"{DisplayName} (Copy)",
+            DisplayName = $"{trimmedName} (Copy)",
             Credential = null,
         };
     }

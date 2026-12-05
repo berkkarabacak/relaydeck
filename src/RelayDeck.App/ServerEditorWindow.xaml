@@ -1,0 +1,62 @@
+<Window x:Class="RelayDeck.App.ServerEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:RelayDeck.App"
+        Title="Server settings" Width="570" SizeToContent="Height" MaxHeight="850"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        Background="{StaticResource SurfaceBrush}" FontFamily="Segoe UI" FontSize="13">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Grid Margin="30">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Grid.ColumnSpan="2" FontSize="25" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" Text="Server details" />
+            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Margin="0,7,0,24" Foreground="{StaticResource MutedBrush}"
+                       Text="Only the essentials are required. Advanced options stay out of the way." />
+
+            <TextBlock Grid.Row="2" Text="Display name" FontWeight="SemiBold" Margin="0,0,8,7" />
+            <TextBox Grid.Row="3" Grid.Column="0" Text="{Binding DisplayName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,16" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="Remote system" FontWeight="SemiBold" Margin="8,0,0,7" />
+            <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding OperatingSystems}" SelectedItem="{Binding OperatingSystem}" Margin="8,0,0,16" />
+
+            <TextBlock Grid.Row="4" Grid.ColumnSpan="2" Text="Hostname or IP address" FontWeight="SemiBold" Margin="0,0,0,7" />
+            <TextBox Grid.Row="5" Grid.ColumnSpan="2" Text="{Binding HostName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,16" />
+
+            <TextBlock Grid.Row="6" Text="Protocol" FontWeight="SemiBold" Margin="0,0,8,7" />
+            <ComboBox Grid.Row="7" ItemsSource="{Binding Protocols}" SelectedItem="{Binding Protocol}" Margin="0,0,8,16" />
+            <TextBlock Grid.Row="6" Grid.Column="1" Text="Port" FontWeight="SemiBold" Margin="8,0,0,7" />
+            <TextBox Grid.Row="7" Grid.Column="1" Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" Margin="8,0,0,16" />
+
+            <TextBlock Grid.Row="8" Grid.ColumnSpan="2" Text="Username" FontWeight="SemiBold" Margin="0,0,0,7" />
+            <TextBox Grid.Row="9" Grid.ColumnSpan="2" Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,16" />
+            <TextBlock Grid.Row="10" Grid.ColumnSpan="2" Text="Password" FontWeight="SemiBold" Margin="0,0,0,7" />
+            <PasswordBox x:Name="PasswordInput" Grid.Row="11" Grid.ColumnSpan="2" />
+            <CheckBox Grid.Row="12" Grid.ColumnSpan="2" Margin="0,10,0,0" IsChecked="{Binding RememberCredential}"
+                      Content="Remember this password in Windows Credential Manager" Foreground="{StaticResource InkBrush}" />
+            <TextBlock Grid.Row="13" Grid.ColumnSpan="2" Margin="0,8,0,18" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
+                       Text="Leave blank to keep an existing saved password or to be asked when connecting. Passwords never enter JSON." />
+
+            <Expander Grid.Row="14" Grid.ColumnSpan="2" Header="Advanced settings" IsExpanded="False" Foreground="{StaticResource InkBrush}">
+                <StackPanel Margin="0,16,0,4">
+                    <TextBlock Text="Group (optional)" FontWeight="SemiBold" Margin="0,0,0,7" />
+                    <TextBox Text="{Binding Group, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,14" />
+                    <CheckBox Content="Redirect local drives (off by default)" IsChecked="{Binding RedirectDrives}"
+                              Visibility="{Binding IsRdp, Converter={StaticResource BooleanToVisibility}}" />
+                    <Grid Visibility="{Binding IsSsh, Converter={StaticResource BooleanToVisibility}}">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <TextBox Text="{Binding PrivateKeyPath, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" />
+                        <Button Grid.Column="1" Content="Choose key…" Style="{StaticResource SecondaryButton}" Click="BrowseKey_Click" />
+                    </Grid>
+                </StackPanel>
+            </Expander>
+            <StackPanel Grid.Row="15" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,26,0,0">
+                <Button Content="Cancel" Style="{StaticResource SecondaryButton}" IsCancel="True" Margin="0,0,8,0" MinWidth="88" />
+                <Button Content="Save server" Style="{StaticResource PrimaryButton}" Click="Save_Click" MinWidth="112" />
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</Window>

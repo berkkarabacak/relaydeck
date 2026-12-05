@@ -38,3 +38,11 @@ The check passed locally. The test is skipped as interactive-only when running i
 - Resource usage, long-running sessions, or leak-free repeated connected-session cleanup.
 
 These items require a documented RDP test environment. Local construction tests are not a substitute and no performance or reliability claim is made.
+
+## Preview session and UI smoke evidence
+
+The v0.1 vertical slice adds `RdpSession`, a narrow protocol-independent session contract, STA-owned lifecycle operations, and UI-thread polling of the runtime-only ActiveX host. The initial disconnected state has a grace period, and old attempts cannot transition a newer attempt through the core state machine.
+
+A local WPF smoke run used an isolated data directory and the reserved hostname `rdp-test.invalid`; it did not start a network connection. The observed flow covered launch, add/save, the default RDP port, double-click connect, credential-prompt cancellation, a disconnected tab, restart with the same disconnected tab, and no automatic reconnect. The first shutdown check exposed a WPF async-close defect; after deferring the second `Close` until the cancelling callback unwound, a subsequent relaunch and close exited normally with process exit code 0.
+
+A second live UI pass verified duplication, editing, case-insensitive search, confirmed deletion, and individual tab closure. It also exposed and verified a fix for search clearing the selected server. The final local suite at this checkpoint passed **30 Core tests and 32 integration tests**. The real five-control hosting test ran locally; CI skips it and therefore does not validate interactive protocol behavior. Authenticated connection reliability, certificates/NLA, live input, and connected layout behavior remain unverified and release-blocking as listed above.

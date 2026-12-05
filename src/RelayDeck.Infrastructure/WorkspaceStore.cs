@@ -28,6 +28,8 @@ public sealed class WorkspaceStore : IWorkspaceStore
         var normalized = workspace with
         {
             SessionOrder = workspace.SessionOrder.ToArray(),
+            SessionProfiles = new SortedDictionary<Guid, Guid>(
+                workspace.SessionProfiles.ToDictionary(pair => pair.Key, pair => pair.Value)),
             TileAssignments = new SortedDictionary<Guid, int>(
                 workspace.TileAssignments.ToDictionary(pair => pair.Key, pair => pair.Value)),
         };
@@ -43,6 +45,12 @@ public sealed class WorkspaceStore : IWorkspaceStore
             || workspace.SessionOrder.Distinct().Count() != workspace.SessionOrder.Count)
         {
             throw new InvalidDataException("Workspace session IDs must be non-empty and unique.");
+        }
+
+        if (workspace.SessionProfiles.Any(pair =>
+            pair.Key == Guid.Empty || pair.Value == Guid.Empty || !workspace.SessionOrder.Contains(pair.Key)))
+        {
+            throw new InvalidDataException("Workspace profile references must belong to existing sessions.");
         }
 
         if (workspace.ActiveSessionId.HasValue && !workspace.SessionOrder.Contains(workspace.ActiveSessionId.Value)

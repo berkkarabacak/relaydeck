@@ -77,7 +77,7 @@ Disconnected → Connecting → Connected → Disconnecting → Disconnected
 - Reconnect uses a new connection attempt while retaining the logical session identity where practical.
 - Late events from an old connection attempt must not change the state of a newer attempt.
 
-The exact protocol-independent session contract is **proposed** and will be finalized after the RDP spike (RD-006), rather than forcing COM hosting into an abstraction designed before its constraints are known.
+The preview `IRemoteSession` contract exposes the immutable profile, state-machine descriptor/events, connect, disconnect, reconnect, and asynchronous disposal. RDP rendering stays in the protocol adapter so Core has no UI/COM dependency. This is an implementation contract, not evidence that authenticated RD-006 validation is complete.
 
 ## 5. Application composition and UI
 
