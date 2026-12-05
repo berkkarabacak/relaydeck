@@ -1,0 +1,112 @@
+<Window x:Class="RelayDeck.App.SftpBrowserWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{Binding Title}" Width="960" Height="640" MinWidth="760" MinHeight="500"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource WindowBrush}"
+        FontFamily="Segoe UI" FontSize="13" Foreground="{DynamicResource InkBrush}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" />
+            <RowDefinition Height="Auto" /><RowDefinition Height="38" />
+        </Grid.RowDefinitions>
+
+        <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+            <Grid Margin="24,17">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="{Binding Title}" FontSize="21" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="A separate SFTP connection; the terminal and other sessions stay independent."
+                               Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,5,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Background="{DynamicResource PreviewBadgeBrush}" CornerRadius="9" Padding="9,4" Margin="0,0,10,0">
+                        <TextBlock Text="PREVIEW" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource AccentInkBrush}" />
+                    </Border>
+                    <Button Content="Connect / retry" Style="{StaticResource PrimaryButton}" Click="Connect_Click"
+                            IsEnabled="{Binding CanConnect}" AutomationProperties.Name="Connect or retry SFTP" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1" Margin="24,20,24,14">
+            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+            <TextBlock Text="Remote directory (POSIX path)" FontWeight="SemiBold" Margin="0,0,0,7" />
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="RemotePathBox" Text="{Binding RemotePath, UpdateSourceTrigger=PropertyChanged}"
+                         FontFamily="Cascadia Mono, Consolas" VerticalContentAlignment="Center"
+                         IsEnabled="{Binding CanNavigate}" KeyDown="RemotePath_KeyDown"
+                         AutomationProperties.Name="Remote POSIX directory path" ToolTip="Example: /home/user. .. never navigates above /." />
+                <Button Grid.Column="1" Content="_Up" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
+                        Click="Up_Click" IsEnabled="{Binding CanNavigate}" ToolTip="Open the parent remote directory" />
+                <Button Grid.Column="2" Content="_Go" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
+                        Click="Go_Click" IsEnabled="{Binding CanNavigate}" AutomationProperties.Name="Go to remote directory" />
+                <Button Grid.Column="3" Content="_Refresh" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
+                        Click="Refresh_Click" IsEnabled="{Binding CanNavigate}" AutomationProperties.Name="Refresh remote directory" />
+            </Grid>
+        </Grid>
+
+        <Border Grid.Row="2" Margin="24,0,24,0" Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="7" ClipToBounds="True">
+            <Grid>
+                <ListView x:Name="EntriesList" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}"
+                          Background="Transparent" Foreground="{DynamicResource InkBrush}" BorderThickness="0"
+                          MouseDoubleClick="Entries_MouseDoubleClick" KeyDown="Entries_KeyDown"
+                          AutomationProperties.Name="Remote files and directories">
+                    <ListView.View>
+                        <GridView>
+                            <GridViewColumn Header="Name" Width="560" DisplayMemberBinding="{Binding Name}" />
+                            <GridViewColumn Header="Type" Width="140" DisplayMemberBinding="{Binding TypeText}" />
+                            <GridViewColumn Header="Size" Width="150" DisplayMemberBinding="{Binding SizeText}" />
+                        </GridView>
+                    </ListView.View>
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="Padding" Value="9,7" />
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="FocusVisualStyle" Value="{StaticResource RelayFocusVisual}" />
+                            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                </ListView>
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                            Visibility="{Binding HasNoEntries, Converter={StaticResource BooleanToVisibility}}">
+                    <TextBlock Text="No remote items" FontSize="18" FontWeight="SemiBold" TextAlignment="Center" />
+                    <TextBlock Text="Choose another directory or upload a local file." Margin="0,7,0,0"
+                               Foreground="{DynamicResource MutedBrush}" TextAlignment="Center" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="3" Margin="24,15,24,15">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center">
+                <ProgressBar x:Name="TransferProgress" Height="7" Minimum="0" Maximum="100" Width="330" HorizontalAlignment="Left"
+                             Value="{Binding ProgressPercent, Mode=OneWay}" IsIndeterminate="{Binding IsProgressIndeterminate}"
+                             Visibility="{Binding IsProgressVisible, Converter={StaticResource BooleanToVisibility}}"
+                             AutomationProperties.Name="SFTP transfer progress" />
+                <TextBlock Text="{Binding ProgressText}" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,5,0,0"
+                           Visibility="{Binding IsProgressVisible, Converter={StaticResource BooleanToVisibility}}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="_Cancel transfer" Style="{StaticResource SecondaryButton}" Click="Cancel_Click"
+                        IsEnabled="{Binding IsTransferInProgress}" Margin="0,0,8,0" />
+                <Button Content="_Upload…" Style="{StaticResource SecondaryButton}" Click="Upload_Click"
+                        IsEnabled="{Binding CanNavigate}" ToolTip="Choose a local file for the current remote directory" />
+                <Button Content="_Download…" Style="{StaticResource PrimaryButton}" Click="Download_Click"
+                        IsEnabled="{Binding CanDownload}" ToolTip="Download the selected remote file using a temporary local file" />
+            </StackPanel>
+        </Grid>
+
+        <Border Grid.Row="4" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+            <Grid Margin="24,0">
+                <TextBlock Text="{Binding StatusMessage}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusMessage}" />
+                <TextBlock Text="Local-first · Host keys verified" HorizontalAlignment="Right" VerticalAlignment="Center"
+                           Foreground="{DynamicResource MutedBrush}" FontSize="11" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

@@ -53,6 +53,8 @@ RD-012 terminal detail: the preview uses pinned, vendored xterm.js assets inside
 
 RD-013 authentication detail: profiles select password or private-key authentication explicitly, while older JSON without the selection remains password-based and may retain an inert key path. Key files are loaded only from the selected path; only an optional passphrase uses the profile-linked Credential Manager entry. Changing protocol or authentication purpose removes the old remembered secret before a replacement is saved. SSH.NET authentication objects are disposed with each transport, and key parser failures become sanitized diagnostics. Generated keys and fake transports do not satisfy real Linux acceptance.
 
+RD-020 SFTP detail: each browser uses an independent SSH connection and the established host-key review path. Remote navigation accepts rooted POSIX paths only. Overwrite decisions are explicit; downloads use a same-directory temporary file and replace the destination only after complete receipt, while uploads warn that cancellation can leave a partial remote file. Per-session serialization and cancellation preserve other sessions. The read-only transfer-progress view-model property requires an explicit one-way WPF binding, pinned by an STA window-construction regression test. Fake-transport tests and disposable GUI checks do not accept D-005 or satisfy RD-020's real Linux requirements.
+
 ## D-006 — Do not fake interactive protocol validation
 
 Status: **Accepted**

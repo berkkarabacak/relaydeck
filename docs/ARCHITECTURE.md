@@ -128,7 +128,15 @@ Do not launch or re-parent `mstsc.exe`. Drive redirection is off by default, and
 
 Documentation will recommend `tmux` on the remote host for persistence across client disconnects; RelayDeck does not pretend that a disconnected local SSH shell remains alive by itself.
 
-Linux graphical desktops use the existing RDP path with remote `xrdp`. Native VNC and SFTP do not block the first SSH release.
+Linux graphical desktops use the existing RDP path with remote `xrdp`. Native VNC does not block the first SSH release.
+
+### SFTP preview
+
+Each file browser owns a separate `SftpSession` and SSH.NET `SftpClient`; it does not share or replace the terminal transport. Unknown and changed host keys use the same explicit review and persistent trust policy as terminal connections. Operations and disposal are serialized per browser, transfer cancellation is scoped to that browser, and closing one browser does not disconnect another.
+
+Remote paths are normalized as rooted POSIX paths, independently of local Windows paths. Existing local and remote destinations require explicit confirmation. A download is written to a uniquely named temporary file in the destination directory and moved to the selected destination only after the complete transfer and flush succeed. Cancellation or failure removes the temporary file where possible and leaves an existing destination untouched. Uploads write to the reviewed remote destination directly; a cancelled or interrupted upload can therefore leave a partial remote file, and the UI warns about this explicitly.
+
+The browser view model exposes read-only progress. `ProgressBar.Value` is explicitly one-way because WPF's range-value metadata otherwise attempts to write back to that read-only property during window display. An STA regression test constructs the actual browser and pins this binding mode. Simulated GUI checks are development evidence only; real Linux permission, disconnect, large-file, and concurrent-session acceptance remains required.
 
 ## 8. Persistence and secrets
 
