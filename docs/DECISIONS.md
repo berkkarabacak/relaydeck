@@ -51,6 +51,8 @@ RD-011 transport detail: host-key callbacks only compare the presented public id
 
 RD-012 terminal detail: the preview uses pinned, vendored xterm.js assets inside a locked-down local WebView2 virtual host. A bounded session-identified JSON/base64 bridge isolates terminal data. Local simulated-transport UI checks passed, including a regression fix that prevents Chromium and the bridge from pasting the same clipboard value twice. Failed initialization is retryable and terminal views persist across tab switches. Real Linux interaction remains required before D-005 is accepted.
 
+RD-013 authentication detail: profiles select password or private-key authentication explicitly, while older JSON without the selection remains password-based and may retain an inert key path. Key files are loaded only from the selected path; only an optional passphrase uses the profile-linked Credential Manager entry. Changing protocol or authentication purpose removes the old remembered secret before a replacement is saved. SSH.NET authentication objects are disposed with each transport, and key parser failures become sanitized diagnostics. Generated keys and fake transports do not satisfy real Linux acceptance.
+
 ## D-006 — Do not fake interactive protocol validation
 
 Status: **Accepted**

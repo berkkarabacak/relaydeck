@@ -175,6 +175,125 @@ public sealed class SshSessionTests
     }
 
     [Fact]
+    public async Task PrivateKeyMode_UsesEmptyPassphraseAndPreservesChangedKeyReviewOnReconnect()
+    {
+        var oldKey = KnownHostsStoreTests.Key("server.test", [1, 2, 3]);
+        var newKey = KnownHostsStoreTests.Key("server.test", [9, 8, 7]);
+        var store = new MemoryKnownHostStore();
+        await store.SetAsync(KnownHostsStoreTests.Known(oldKey), null);
+        var factory = new FakeTransportFactory { PresentedKey = newKey };
+        var credentials = new PasswordProvider("not-selected-for-key-auth") { Passphrase = string.Empty };
+        await using var session = CreateSession(factory, store, credentials, ValidKeyProfile());
+
+        await session.ConnectAsync();
+        Assert.Equal(SshHostKeyTrustDecision.Changed, session.PendingHostKeyDecision);
+        Assert.Equal(SessionState.Faulted, session.Descriptor.State);
+
+        await session.TrustChangedHostKeyAsync(oldKey.Fingerprint);
+        await session.ReconnectAsync();
+
+        Assert.Equal(SessionState.Connected, session.Descriptor.State);
+        Assert.Equal(2, factory.Transports.Count);
+        Assert.All(factory.Transports, transport => Assert.Equal(string.Empty, transport.Credential));
+        Assert.Equal(0, credentials.RequestCount);
+        Assert.Equal(2, credentials.PassphraseRequestCount);
+    }
+
+    [Fact]
+    public async Task CancelledPrivateKeyPassphrase_DoesNotCreateTransport()
+    {
+        var factory = new FakeTransportFactory();
+        var credentials = new PasswordProvider("not-selected-for-key-auth") { Passphrase = null };
+        await using var session = CreateSession(factory, new MemoryKnownHostStore(), credentials, ValidKeyProfile());
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => session.ConnectAsync());
+
+        Assert.Empty(factory.Transports);
+        Assert.Equal(0, credentials.RequestCount);
+        Assert.Equal(1, credentials.PassphraseRequestCount);
+        Assert.Equal(SessionState.Disconnected, session.Descriptor.State);
+    }
+
+    [Fact]
+    public async Task PrivateKeyAuthenticationFailure_UsesKeySpecificSanitizedDiagnostic()
+    {
+        var factory = new FakeTransportFactory
+        {
+            ConnectHandler = _ => throw new SshAuthenticationException("raw key authentication detail"),
+        };
+        var credentials = new PasswordProvider(null) { Passphrase = "temporary-test-passphrase" };
+        await using var session = CreateSession(factory, new MemoryKnownHostStore(), credentials, ValidKeyProfile());
+
+        await session.ConnectAsync();
+
+        Assert.Equal(SessionState.Faulted, session.Descriptor.State);
+        Assert.Equal(
+            "SSH key authentication failed. Check the username, private key, and passphrase, then retry.",
+            session.Descriptor.Diagnostic);
+        Assert.DoesNotContain("raw key", session.Descriptor.Diagnostic, StringComparison.Ordinal);
+        Assert.DoesNotContain("temporary-test-passphrase", session.Descriptor.Diagnostic, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task MissingPrivateKey_UsesSanitizedActionableDiagnostic()
+    {
+        using var directory = new TemporaryDirectory();
+        var profile = ValidKeyProfile() with { PrivateKeyPath = Path.Combine(directory.Root, "missing.pem") };
+        var factory = new FakeTransportFactory
+        {
+            ConnectHandler = _ =>
+            {
+                SshNetAuthentication.Create(profile, string.Empty);
+                return Task.CompletedTask;
+            },
+        };
+        var credentials = new PasswordProvider(null) { Passphrase = string.Empty };
+        await using var session = CreateSession(factory, new MemoryKnownHostStore(), credentials, profile);
+
+        await session.ConnectAsync();
+
+        Assert.Equal(SessionState.Faulted, session.Descriptor.State);
+        Assert.Equal(
+            "The SSH private key file was not found. Choose an existing key file and retry.",
+            session.Descriptor.Diagnostic);
+        Assert.DoesNotContain(directory.Root, session.Descriptor.Diagnostic, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task OutputStress_FourMiBRemainsOrderedAndSessionIsolated()
+    {
+        const int chunkSize = 64 * 1024;
+        const int chunkCount = 64;
+        var factory = new FakeTransportFactory();
+        await using var session = CreateSession(factory, new MemoryKnownHostStore(), new PasswordProvider("disposable-test-value"));
+        using var expectedHash = System.Security.Cryptography.IncrementalHash.CreateHash(
+            System.Security.Cryptography.HashAlgorithmName.SHA256);
+        using var receivedHash = System.Security.Cryptography.IncrementalHash.CreateHash(
+            System.Security.Cryptography.HashAlgorithmName.SHA256);
+        var receivedBytes = 0;
+        session.OutputReceived += (_, args) =>
+        {
+            Assert.Equal(session.Descriptor.SessionId, args.SessionId);
+            receivedHash.AppendData(args.Data.Span);
+            receivedBytes += args.Data.Length;
+        };
+        await session.ConnectAsync();
+        var transport = factory.Transports.Single();
+        var chunk = new byte[chunkSize];
+
+        for (var index = 0; index < chunkCount; index++)
+        {
+            Array.Fill(chunk, (byte)index);
+            expectedHash.AppendData(chunk);
+            transport.EmitOutput(chunk);
+        }
+
+        Assert.Equal(chunkSize * chunkCount, receivedBytes);
+        Assert.Equal(expectedHash.GetHashAndReset(), receivedHash.GetHashAndReset());
+        Assert.Equal(SessionState.Connected, session.Descriptor.State);
+    }
+
+    [Fact]
     public async Task ConcurrentConnects_CreateOnlyOneAttempt()
     {
         var factory = new FakeTransportFactory
@@ -223,7 +342,8 @@ public sealed class SshSessionTests
     private static SshSession CreateSession(
         FakeTransportFactory factory,
         IKnownHostStore store,
-        PasswordProvider credentials) => new(ValidProfile(), credentials, store, factory);
+        PasswordProvider credentials,
+        ServerProfile? profile = null) => new(profile ?? ValidProfile(), credentials, store, factory);
 
     private static ServerProfile ValidProfile() => ServerProfile.Create(ConnectionProtocol.Ssh) with
     {
@@ -232,14 +352,28 @@ public sealed class SshSessionTests
         Username = "tester",
     };
 
+    private static ServerProfile ValidKeyProfile() => ValidProfile() with
+    {
+        SshAuthentication = SshAuthenticationKind.PrivateKey,
+        PrivateKeyPath = "C:\\keys\\not-read-by-fake-transport.pem",
+    };
+
     private sealed class PasswordProvider(string? password) : ISessionCredentialProvider
     {
         public int RequestCount { get; private set; }
+        public int PassphraseRequestCount { get; private set; }
+        public string? Passphrase { get; init; }
 
         public Task<string?> GetPasswordAsync(ServerProfile profile, CancellationToken cancellationToken)
         {
             RequestCount++;
             return Task.FromResult(password);
+        }
+
+        public Task<string?> GetPrivateKeyPassphraseAsync(ServerProfile profile, CancellationToken cancellationToken)
+        {
+            PassphraseRequestCount++;
+            return Task.FromResult(Passphrase);
         }
     }
 
@@ -301,6 +435,7 @@ public sealed class SshSessionTests
         public TaskCompletionSource DisconnectStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource DisconnectGate { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public CancellationToken ConnectToken { get; private set; }
+        public string? Credential { get; private set; }
         public List<byte[]> Written { get; } = [];
         public (uint Columns, uint Rows, uint Width, uint Height) LastResize { get; private set; }
         public int DisconnectCount { get; private set; }
@@ -309,12 +444,13 @@ public sealed class SshSessionTests
 
         public async Task ConnectAsync(
             ServerProfile profile,
-            string password,
+            string credential,
             Func<SshHostKey, bool> authorizeHostKey,
             CancellationToken cancellationToken)
         {
             _authorize = authorizeHostKey;
             ConnectToken = cancellationToken;
+            Credential = credential;
             if (factory.PresentedKey is not null && !_authorize(factory.PresentedKey))
             {
                 throw new SshConnectionException("host key rejected");

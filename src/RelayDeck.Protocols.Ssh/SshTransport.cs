@@ -15,7 +15,7 @@ internal interface ISshTransport : IAsyncDisposable
 
     Task ConnectAsync(
         ServerProfile profile,
-        string password,
+        string credential,
         Func<SshHostKey, bool> authorizeHostKey,
         CancellationToken cancellationToken);
 

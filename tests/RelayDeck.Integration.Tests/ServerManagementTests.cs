@@ -18,8 +18,10 @@ public sealed class ServerManagementTests
         editor.Protocol = ConnectionProtocol.Rdp;
         Assert.Equal("2222", editor.Port);
         Assert.DoesNotContain(typeof(ServerEditorViewModel).GetProperties(), property =>
-            property.Name.Contains("password", StringComparison.OrdinalIgnoreCase)
-            || property.Name.Contains("secret", StringComparison.OrdinalIgnoreCase));
+            property.PropertyType == typeof(string)
+            && (property.Name.Contains("password", StringComparison.OrdinalIgnoreCase)
+                || property.Name.Contains("passphrase", StringComparison.OrdinalIgnoreCase)
+                || property.Name.Contains("secret", StringComparison.OrdinalIgnoreCase)));
     }
 
     [Fact]

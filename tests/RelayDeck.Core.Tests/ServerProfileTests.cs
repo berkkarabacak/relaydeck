@@ -108,6 +108,32 @@ public sealed class ServerProfileTests
         Assert.Empty(duplicate.Validate());
     }
 
+    [Fact]
+    public void SshAuthentication_DefaultsToPasswordAndValidatesKeySelection()
+    {
+        var passwordProfile = ValidProfile(ConnectionProtocol.Ssh) with
+        {
+            PrivateKeyPath = "C:\\keys\\retained-from-older-preview.pem",
+        };
+
+        Assert.Equal(SshAuthenticationKind.Password, passwordProfile.SshAuthentication);
+        Assert.Empty(passwordProfile.Validate());
+        var missingKey = ValidProfile(ConnectionProtocol.Ssh) with
+        {
+            SshAuthentication = SshAuthenticationKind.PrivateKey,
+        };
+        Assert.Contains(missingKey.Validate(), error => error.Contains("Choose a private key", StringComparison.Ordinal));
+
+        var keyProfile = missingKey with { PrivateKeyPath = "C:\\keys\\test.pem" };
+        Assert.Empty(keyProfile.Validate());
+        Assert.Contains(
+            (keyProfile with { Protocol = ConnectionProtocol.Rdp }).Validate(),
+            error => error.Contains("only for SSH", StringComparison.Ordinal));
+        Assert.Contains(
+            (keyProfile with { SshAuthentication = (SshAuthenticationKind)999 }).Validate(),
+            error => error.Contains("authentication method", StringComparison.Ordinal));
+    }
+
     private static ServerProfile ValidProfile(ConnectionProtocol protocol = ConnectionProtocol.Rdp) =>
         ServerProfile.Create(protocol) with
         {

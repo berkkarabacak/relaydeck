@@ -113,8 +113,8 @@ public partial class MainWindow : Window
             return;
         }
 
-        var password = dialog.ReadAndClearPassword();
-        await RunUiActionAsync(() => _viewModel.SaveServerAsync(editor, password));
+        var credential = dialog.ReadAndClearPassword();
+        await RunUiActionAsync(() => _viewModel.SaveServerAsync(editor, credential));
     }
 
     private async Task ConnectAndReviewAsync()

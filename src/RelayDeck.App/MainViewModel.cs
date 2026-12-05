@@ -94,11 +94,11 @@ public sealed class MainViewModel : ObservableObject
 
     public async Task<bool> SaveServerAsync(
         ServerEditorViewModel editor,
-        string password,
+        string credential,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(editor);
-        ArgumentNullException.ThrowIfNull(password);
+        ArgumentNullException.ThrowIfNull(credential);
         if (!_storageHealthy)
         {
             StatusMessage = "Saving is disabled until the unreadable configuration is repaired or moved aside.";
@@ -129,14 +129,17 @@ public sealed class MainViewModel : ObservableObject
                 .ToArray();
             await _profileStore.SaveAsync(snapshot, cancellationToken);
 
-            if (profile.Credential is not null && password.Length > 0)
+            var reference = CredentialReference.ForProfile(profile.Id);
+            var canDeleteOriginal = editor.HasStoredCredential
+                && !snapshot.Any(other => other.Id != profile.Id && other.Credential == reference);
+            if (canDeleteOriginal && (profile.Credential is null || editor.CredentialPurposeChanged))
             {
-                _credentialStore.Save(profile.Credential, password);
+                _credentialStore.Delete(reference);
             }
-            else if (profile.Credential is null && editor.HasStoredCredential
-                && !snapshot.Any(other => other.Id != profile.Id && other.Credential == CredentialReference.ForProfile(profile.Id)))
+
+            if (profile.Credential is not null && credential.Length > 0)
             {
-                _credentialStore.Delete(CredentialReference.ForProfile(profile.Id));
+                _credentialStore.Save(profile.Credential, credential);
             }
 
             if (isExisting)
@@ -151,7 +154,7 @@ public sealed class MainViewModel : ObservableObject
             ApplyFilter();
             SelectedServer = VisibleServers.FirstOrDefault(server => server.Id == profile.Id);
             OnPropertyChanged(nameof(HasServers));
-            StatusMessage = $"{profile.DisplayName} was saved. Passwords are never written to server configuration files.";
+            StatusMessage = $"{profile.DisplayName} was saved. Credentials are never written to server configuration files.";
             return true;
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException)
@@ -213,7 +216,7 @@ public sealed class MainViewModel : ObservableObject
             Servers.Add(item);
             ApplyFilter();
             SelectedServer = VisibleServers.FirstOrDefault(server => server.Id == duplicate.Id);
-            StatusMessage = "Server duplicated. Its password was not copied; enter it when you connect or edit the profile.";
+            StatusMessage = "Server duplicated. Its saved credential was not copied; enter one when you connect or edit the profile.";
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
         {

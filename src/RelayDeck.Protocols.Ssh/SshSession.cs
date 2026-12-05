@@ -297,9 +297,11 @@ public sealed class SshSession : IRemoteSession
         {
             var trusted = await _knownHosts.GetAsync(Profile.HostName, Profile.Port, cancellationToken)
                 .ConfigureAwait(false);
-            var password = await _credentialProvider.GetPasswordAsync(Profile, cancellationToken).ConfigureAwait(false);
+            var credential = Profile.SshAuthentication == SshAuthenticationKind.PrivateKey
+                ? await _credentialProvider.GetPrivateKeyPassphraseAsync(Profile, cancellationToken).ConfigureAwait(false)
+                : await _credentialProvider.GetPasswordAsync(Profile, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
-            if (password is null)
+            if (credential is null)
             {
                 throw new OperationCanceledException("The credential prompt was cancelled.", cancellationToken);
             }
@@ -310,7 +312,7 @@ public sealed class SshSession : IRemoteSession
             transport.TransportError += (_, _) => OnTransportError(attempt);
             await transport.ConnectAsync(
                 Profile,
-                password,
+                credential,
                 presented => AuthorizeHostKey(attempt, trusted, presented),
                 cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
@@ -445,6 +447,9 @@ public sealed class SshSession : IRemoteSession
 
         return exception switch
         {
+            SshPrivateKeyException => exception.Message,
+            SshAuthenticationException when Profile.SshAuthentication == SshAuthenticationKind.PrivateKey =>
+                "SSH key authentication failed. Check the username, private key, and passphrase, then retry.",
             SshAuthenticationException => "SSH authentication failed. Check the username and password, then retry.",
             SshOperationTimeoutException => "The SSH connection timed out. Check the endpoint and network, then retry.",
             SocketException or IOException => "The SSH endpoint could not be reached. Check the hostname, port, and network.",
@@ -506,7 +511,7 @@ public sealed class SshSession : IRemoteSession
     }
 
     private static bool IsTransportException(Exception exception) =>
-        exception is SshException or SocketException or IOException or InvalidOperationException;
+        exception is SshPrivateKeyException or SshException or SocketException or IOException or InvalidOperationException;
 
     private void ThrowIfDisposeRequested() => ObjectDisposedException.ThrowIf(_disposeRequested, this);
 }

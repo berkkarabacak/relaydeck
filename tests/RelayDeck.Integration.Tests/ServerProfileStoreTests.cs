@@ -25,6 +25,7 @@ public sealed class ServerProfileStoreTests
         {
             OperatingSystem = RemoteOperatingSystem.Linux,
             Group = "Lab",
+            SshAuthentication = SshAuthenticationKind.PrivateKey,
             PrivateKeyPath = "C:\\keys\\test-key.pem",
         };
         profile = profile with { Credential = CredentialReference.ForProfile(profile.Id) };
@@ -35,6 +36,39 @@ public sealed class ServerProfileStoreTests
         Assert.Equal(profile, restored);
         Assert.Equal(profile.Id, restored.Id);
         Assert.Equal(profile.Credential, restored.Credential);
+    }
+
+    [Fact]
+    public async Task LegacyJsonWithoutAuthentication_DefaultsToPasswordAndRetainsKeyPath()
+    {
+        using var directory = new TemporaryDirectory();
+        var paths = new RelayDeckDataPaths(directory.Root);
+        var id = Guid.NewGuid();
+        await File.WriteAllTextAsync(paths.ServersFile, $$"""
+            {
+              "schemaVersion": 1,
+              "data": [
+                {
+                  "id": "{{id}}",
+                  "displayName": "Legacy SSH",
+                  "hostName": "server.test",
+                  "protocol": "Ssh",
+                  "port": 22,
+                  "username": "tester",
+                  "operatingSystem": "Linux",
+                  "group": null,
+                  "credential": null,
+                  "privateKeyPath": "C:\\keys\\legacy.pem",
+                  "redirectDrives": false
+                }
+              ]
+            }
+            """);
+
+        var restored = Assert.Single(await new ServerProfileStore(paths).LoadAsync());
+
+        Assert.Equal(SshAuthenticationKind.Password, restored.SshAuthentication);
+        Assert.Equal("C:\\keys\\legacy.pem", restored.PrivateKeyPath);
     }
 
     [Fact]
