@@ -6,7 +6,7 @@ The application uses proven connection technologies rather than implementing rem
 
 ## Development status
 
-RelayDeck has a **development-preview RDP shell**: saved server management, credential prompting, independent session tabs, reconnect/disconnect controls, and disconnected workspace restoration. Local tests verify the UI flow and five real ActiveX control hosts, but no authenticated remote endpoint has been tested. An SSH transport preview now implements password-session lifecycle, strict host-key review, and separate `known_hosts.json` persistence; it is not yet connected to a terminal UI and has not passed real Linux endpoint validation. Advanced layouts, installers, and release qualification remain in progress. This is not yet a stable public release.
+RelayDeck has a **development-preview RDP/SSH shell**: saved server management, credential prompting, independent session tabs, reconnect/disconnect controls, and disconnected workspace restoration. Local tests verify the UI flow and five real ActiveX control hosts, but no authenticated RDP endpoint has been tested. The SSH preview combines password-session lifecycle, strict host-key review, separate `known_hosts.json` persistence, and a WebView2/xterm.js terminal. Local simulated-transport checks cover ANSI/Unicode rendering, keyboard input, single-paste clipboard shortcuts, resizing, two-terminal isolation, persistent views, failed-initialization retry, and clean disposal. No real Linux endpoint has been tested. Advanced layouts, installers, and release qualification remain in progress. This is not yet a stable public release.
 
 ## Principles
 
@@ -29,7 +29,7 @@ RelayDeck has a **development-preview RDP shell**: saved server management, cred
 
 - Windows 11 x64 for initial validation.
 - .NET 10 SDK.
-- A later terminal milestone will also require Microsoft WebView2 Runtime.
+- Microsoft WebView2 Runtime for SSH terminal rendering. The pinned xterm.js assets and their MIT license notices are included under `src/RelayDeck.App/Assets/terminal/`.
 
 Build and test from the repository root:
 

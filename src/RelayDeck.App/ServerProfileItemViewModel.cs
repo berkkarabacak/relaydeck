@@ -18,10 +18,10 @@ public sealed class ServerProfileItemViewModel(ServerProfile profile) : Observab
     };
     public string GroupText => string.IsNullOrWhiteSpace(Profile.Group) ? "Ungrouped" : Profile.Group.Trim();
     public string Initial => string.IsNullOrWhiteSpace(DisplayName) ? "?" : DisplayName.Trim()[0].ToString().ToUpperInvariant();
-    public bool CanConnect => Profile.Protocol == ConnectionProtocol.Rdp;
+    public bool CanConnect => Profile.Protocol is ConnectionProtocol.Rdp or ConnectionProtocol.Ssh;
     public SessionState State => _state;
     public bool IsConnected => _state == SessionState.Connected;
-    public string StatusText => CanConnect ? _state.ToString() : "SSH planned";
+    public string StatusText => _state.ToString();
 
     public void SetState(SessionState state)
     {
