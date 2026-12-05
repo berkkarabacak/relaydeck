@@ -44,13 +44,14 @@ public sealed class TransientIoRetryTests
     [Fact]
     public async Task Cancellation_StopsRetryDelay()
     {
-        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(25));
+        using var cancellation = new CancellationTokenSource();
         var attempts = 0;
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => VersionedJsonFile.RetryTransientIoAsync(
             _ =>
             {
                 attempts++;
+                cancellation.Cancel();
                 throw new IOException("Simulated lock while cancellation is requested.");
             },
             cancellation.Token));

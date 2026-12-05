@@ -5,21 +5,42 @@ public sealed record WorkspaceState
     public static WorkspaceState Empty { get; } = new();
 
     public IReadOnlyList<Guid> SessionOrder { get; init; } = Array.Empty<Guid>();
+    public IReadOnlyDictionary<Guid, Guid> SessionProfiles { get; init; } = new Dictionary<Guid, Guid>();
     public IReadOnlyDictionary<Guid, int> TileAssignments { get; init; } = new Dictionary<Guid, int>();
     public Guid? ActiveSessionId { get; init; }
     public Guid? MaximizedSessionId { get; init; }
     public WorkspaceLayout Layout { get; init; } = WorkspaceLayout.OneByOne;
 
-    public WorkspaceState AddSession(Guid sessionId)
+    public WorkspaceState AddSession(Guid sessionId) => AddSessionCore(sessionId, null);
+
+    public WorkspaceState AddSession(Guid sessionId, Guid profileId)
+    {
+        RequireSessionId(profileId);
+        return AddSessionCore(sessionId, profileId);
+    }
+
+    private WorkspaceState AddSessionCore(Guid sessionId, Guid? profileId)
     {
         RequireSessionId(sessionId);
         if (SessionOrder.Contains(sessionId))
         {
+            if (profileId.HasValue
+                && (!SessionProfiles.TryGetValue(sessionId, out var existingProfile) || existingProfile != profileId))
+            {
+                throw new InvalidOperationException("The session is already associated with a different profile.");
+            }
+
             return this;
         }
 
         var order = SessionOrder.Concat([sessionId]).ToArray();
         var assignments = new Dictionary<Guid, int>(TileAssignments);
+        var profiles = new Dictionary<Guid, Guid>(SessionProfiles);
+        if (profileId.HasValue)
+        {
+            profiles[sessionId] = profileId.Value;
+        }
+
         var usedTiles = assignments.Values.ToHashSet();
         var capacity = Layout.Dimensions().Capacity;
 
@@ -35,6 +56,7 @@ public sealed record WorkspaceState
         return this with
         {
             SessionOrder = order,
+            SessionProfiles = profiles,
             TileAssignments = assignments,
             ActiveSessionId = ActiveSessionId ?? sessionId,
         };
@@ -50,7 +72,9 @@ public sealed record WorkspaceState
         var oldIndex = SessionOrder.ToList().IndexOf(sessionId);
         var order = SessionOrder.Where(id => id != sessionId).ToArray();
         var assignments = new Dictionary<Guid, int>(TileAssignments);
+        var profiles = new Dictionary<Guid, Guid>(SessionProfiles);
         assignments.Remove(sessionId);
+        profiles.Remove(sessionId);
 
         Guid? active = ActiveSessionId;
         if (active == sessionId)
@@ -61,6 +85,7 @@ public sealed record WorkspaceState
         return this with
         {
             SessionOrder = order,
+            SessionProfiles = profiles,
             TileAssignments = assignments,
             ActiveSessionId = active,
             MaximizedSessionId = MaximizedSessionId == sessionId ? null : MaximizedSessionId,

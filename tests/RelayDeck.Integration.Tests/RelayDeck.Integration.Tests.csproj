@@ -21,6 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\RelayDeck.App\RelayDeck.App.csproj" />
     <ProjectReference Include="..\..\src\RelayDeck.Infrastructure\RelayDeck.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\RelayDeck.Protocols.Rdp\RelayDeck.Protocols.Rdp.csproj" />
     <ProjectReference Include="..\..\src\RelayDeck.Protocols.Ssh\RelayDeck.Protocols.Ssh.csproj" />
