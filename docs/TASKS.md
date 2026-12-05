@@ -77,13 +77,13 @@
 - **Dependencies:** RD-001 and access to a documented RDP test environment.
 - **Acceptance criteria:** Demonstrate one and five independent embedded sessions; test tab-like hide/switch, resize, focus, keyboard/mouse, DPI, NLA, certificate failure, disconnect, and disposal; document airspace/re-parenting findings and resource observations; finalize or revise the proposed session contract.
 - **Required tests:** Recorded real-machine checklist for all spike cases plus repeated open/close cycles. No real server addresses, accounts, passwords, or screenshots containing secrets may be committed.
-- **Status:** Not started.
+- **Status:** Blocked — issue #11. Five local ActiveX hosts passed construction/security/switch/resize/disposal checks; authenticated endpoint validation remains required.
 
 ## RD-007 — Application shell and server management
 
 - **Objective:** Build the compact WPF shell, sidebar, search-ready server list, and add/edit/delete server workflows.
 - **Allowed scope:** `RelayDeck.App` views/view models and UI tests; use Core/Infrastructure contracts without changing protocol adapters; advanced settings remain collapsed.
-- **Dependencies:** RD-003, RD-004, RD-005, RD-006.
+- **Dependencies:** RD-003, RD-004, RD-005, and the locally verified portion of RD-006. This authorizes preview implementation only, not release sign-off.
 - **Acceptance criteria:** Users can add/edit/delete RDP profiles with essential fields first; port defaults follow protocol; password/key input is never persisted by the view model; double-click raises a connect request; light-theme baseline is usable and workspace receives most window space.
 - **Required tests:** View-model validation/command tests, persistence integration tests, and manual Windows UI checks for navigation, validation, credential prompting, and error display.
 - **Status:** Not started.
@@ -92,7 +92,7 @@
 
 - **Objective:** Turn the accepted spike into a reliable RDP session implementation.
 - **Allowed scope:** `RelayDeck.Protocols.Rdp`, narrow session contract updates, and protocol tests; no split/grid layout or SSH work.
-- **Dependencies:** RD-003, RD-005, RD-006.
+- **Dependencies:** RD-003, RD-005, and the locally verified portion of RD-006. Real RDP acceptance remains release-blocking under RD-006/RD-010.
 - **Acceptance criteria:** NLA and certificate behavior match security requirements; clipboard works; drive redirection defaults off; resize/dynamic resolution and lifecycle events work; multiple controls are independent; late events are ignored; disconnect/dispose occurs on the correct thread.
 - **Required tests:** Automated event/state tests where isolateable and real RDP tests for authentication, certificates, redirection defaults, resizing, focus, failure mapping, reconnect, and repeated cleanup.
 - **Status:** Not started.
@@ -110,7 +110,7 @@
 
 - **Objective:** Verify the complete RDP prototype and produce an internal v0.1 checkpoint.
 - **Allowed scope:** Release checklist, tests, documentation, and version metadata; implementation defects become separate focused issues.
-- **Dependencies:** RD-002, RD-004, RD-005, RD-009.
+- **Dependencies:** RD-002, RD-004, RD-005, RD-009, and completion of authenticated RD-006 checks.
 - **Acceptance criteria:** All v0.1 roadmap exit criteria pass; five simultaneous RDP sessions are recorded; saved profiles survive restart; no secret appears in files/logs; known limitations are listed; no advanced layout claims are made.
 - **Required tests:** Clean-checkout CI, clean-install smoke test, five-session lab run, session lifecycle/resource check, persistence restart test, and secret scan of test artifacts.
 - **Status:** Not started.
