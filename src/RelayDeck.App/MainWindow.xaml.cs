@@ -14,12 +14,21 @@ public partial class MainWindow : Window
 {
     private readonly MainViewModel _viewModel;
     private readonly string? _diagnosticsDirectory;
+    private readonly Func<ServerProfile, SftpSession>? _createSftpSession;
+    private readonly ILocalDiagnostics? _diagnostics;
+    private readonly Dictionary<Guid, SftpBrowserWindow> _sftpBrowsers = [];
     private bool _closeComplete;
 
-    public MainWindow(MainViewModel viewModel, string? diagnosticsDirectory = null)
+    public MainWindow(
+        MainViewModel viewModel,
+        string? diagnosticsDirectory = null,
+        Func<ServerProfile, SftpSession>? createSftpSession = null,
+        ILocalDiagnostics? diagnostics = null)
     {
         _viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
         _diagnosticsDirectory = diagnosticsDirectory;
+        _createSftpSession = createSftpSession;
+        _diagnostics = diagnostics;
         InitializeComponent();
         DataContext = viewModel;
         ConfigureServerGrouping(viewModel.VisibleServers);
@@ -82,12 +91,62 @@ public partial class MainWindow : Window
             MessageBoxImage.Warning);
         if (result == MessageBoxResult.OK)
         {
-            await RunUiActionAsync(() => _viewModel.DeleteServerAsync(selected.Id));
+            await RunUiActionAsync(async () =>
+            {
+                await CloseSftpBrowserAsync(selected.Id);
+                await _viewModel.DeleteServerAsync(selected.Id);
+            });
         }
     }
 
     private async void ConnectSelected_Click(object sender, RoutedEventArgs e) =>
         await RunUiActionAsync(ConnectAndReviewAsync);
+
+    private async void OpenFiles_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = _viewModel.SelectedServer;
+        if (selected is null || selected.Profile.Protocol != ConnectionProtocol.Ssh || _createSftpSession is null)
+        {
+            return;
+        }
+
+        if (_sftpBrowsers.TryGetValue(selected.Id, out var existing))
+        {
+            existing.Activate();
+            return;
+        }
+
+        SftpBrowserWindow? browser = null;
+        var stage = "session creation";
+        try
+        {
+            var session = _createSftpSession(selected.Profile);
+            stage = "window construction";
+            browser = new SftpBrowserWindow(new SftpBrowserViewModel(session, _diagnostics)) { Owner = this };
+            stage = "window registration";
+            _sftpBrowsers.Add(selected.Id, browser);
+            browser.Closed += (_, _) => _sftpBrowsers.Remove(selected.Id);
+            stage = "window display";
+            browser.Show();
+        }
+        catch (Exception exception)
+        {
+            if (browser is not null)
+            {
+                _sftpBrowsers.Remove(selected.Id);
+                await browser.ViewModel.DisposeAsync();
+                if (browser.IsVisible)
+                {
+                    browser.Close();
+                }
+            }
+
+            await _viewModel.LogDiagnosticAsync(
+                "sftp.browser.open.failed",
+                $"Failure stage: {stage}. Error type: {exception.GetType().FullName}.");
+            MessageBox.Show(this, "The SFTP browser could not be opened. Other sessions were left unchanged.", "RelayDeck", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
 
     private async void ServerList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
@@ -350,6 +409,15 @@ public partial class MainWindow : Window
         }
     }
 
+    private async Task CloseSftpBrowserAsync(Guid profileId)
+    {
+        if (_sftpBrowsers.TryGetValue(profileId, out var browser))
+        {
+            await browser.DisposeAndCloseAsync();
+            _sftpBrowsers.Remove(profileId);
+        }
+    }
+
     protected override async void OnClosing(CancelEventArgs e)
     {
         if (_closeComplete)
@@ -362,6 +430,12 @@ public partial class MainWindow : Window
         IsEnabled = false;
         try
         {
+            foreach (var browser in _sftpBrowsers.Values.ToArray())
+            {
+                await browser.DisposeAndCloseAsync();
+            }
+
+            _sftpBrowsers.Clear();
             await _viewModel.ShutdownAsync();
         }
         catch (Exception)

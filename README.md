@@ -6,7 +6,7 @@ The application uses proven connection technologies rather than implementing rem
 
 ## Development status
 
-RelayDeck has a **development-preview RDP/SSH shell**: saved server management, collapsible groups, case-insensitive search across server details, persistent light/dark themes, credential prompting, independent session tabs, reconnect/disconnect controls, and disconnected workspace restoration. Local tests cover navigation, theme persistence/contrast, and five real ActiveX control hosts, but no authenticated RDP endpoint has been tested. The SSH preview combines password/private-key selection, optional remembered passphrases, strict host-key review, separate `known_hosts.json` persistence, and a WebView2/xterm.js terminal. Generated-key tests cover unencrypted/encrypted RSA parsing and sanitized failures; simulated-transport checks cover terminal interaction, isolation, reconnect, and output stress. No real Linux endpoint has been tested. Advanced layouts, installers, and release qualification remain in progress. This is not yet a stable public release.
+RelayDeck has a **development-preview RDP/SSH shell**: saved server management, collapsible groups, case-insensitive search across server details, persistent light/dark themes, credential prompting, independent session tabs, reconnect/disconnect controls, and disconnected workspace restoration. Local tests cover navigation, theme persistence/contrast, and five real ActiveX control hosts, but no authenticated RDP endpoint has been tested. The SSH preview combines password/private-key selection, optional remembered passphrases, strict host-key review, separate `known_hosts.json` persistence, and a WebView2/xterm.js terminal. Generated-key tests cover unencrypted/encrypted RSA parsing and sanitized failures; simulated-transport checks cover terminal interaction, isolation, reconnect, and output stress. An isolated SFTP preview adds directory navigation, upload/download, explicit overwrite review, progress, and cancellation; only fake-transport automated and disposable GUI checks have run. No real Linux endpoint has been tested. Advanced layouts, installers, and release qualification remain in progress. This is not yet a stable public release.
 
 ## Principles
 
@@ -48,6 +48,14 @@ Use **Tools → Export configuration…** to save server profiles in a strict, v
 Use **Tools → Import configuration…** to import files up to 1 MiB. RelayDeck validates the complete file before saving anything. Existing profile IDs are left unchanged, new profiles receive no credential reference, and repeated imports do not create duplicates. Re-enter credentials before connecting.
 
 **Tools → Open diagnostics folder** opens the local `logs` directory. Best-effort redacted diagnostics use a current and previous file, each limited to 256 KiB under normal operation. Logs contain fixed event categories, counts, and error types rather than raw exception messages; they are local-only and are not telemetry. Automated redaction and bounds checks supplement, but do not replace, the final security review.
+
+## SFTP file browser preview
+
+Select an SSH server and choose **Files** to open an independent SFTP connection. Unknown or changed SSH host keys still require explicit fingerprint review. Enter a rooted POSIX remote path, then use **Up**, **Go**, **Refresh**, or Enter on a selected directory. Upload and download use native file pickers and require confirmation before replacing an existing destination.
+
+Downloads are received into a temporary file beside the selected destination and moved into place only after completion. Cancelling a download preserves an existing destination and removes the temporary file where possible. Uploads write directly to the confirmed remote destination, so cancellation or interruption can leave a partial remote file; the browser displays a warning. Each browser has one active transfer and independent cancellation, so other sessions remain connected.
+
+This preview has passed only automated fake-transport tests and disposable simulated GUI checks. Real Linux upload/download, permission, disconnect, large-file, and concurrent-session acceptance is still required.
 
 ## Keeping remote shells across disconnects
 

@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using RelayDeck.Infrastructure;
+using RelayDeck.Protocols.Ssh;
 
 namespace RelayDeck.App;
 
@@ -33,7 +34,11 @@ public partial class App : Application
                 theme => ThemeManager.Apply(Resources, theme),
                 transfer,
                 diagnostics);
-            MainWindow = new MainWindow(viewModel, paths.LogsDirectory);
+            MainWindow = new MainWindow(
+                viewModel,
+                paths.LogsDirectory,
+                profile => new SftpSession(profile, credentialProvider, knownHosts),
+                diagnostics);
             MainWindow.Show();
         }
         catch (Exception exception) when (exception is IOException or InvalidOperationException or UnauthorizedAccessException)

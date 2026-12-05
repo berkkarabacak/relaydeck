@@ -5,7 +5,7 @@ namespace RelayDeck.App;
 
 public partial class HostKeyReviewWindow : Window
 {
-    public HostKeyReviewWindow(SshHostKey presented, KnownHostKey? trusted)
+    public HostKeyReviewWindow(SshHostKey presented, KnownHostKey? trusted, bool reconnect = true)
     {
         ArgumentNullException.ThrowIfNull(presented);
         InitializeComponent();
@@ -19,7 +19,13 @@ public partial class HostKeyReviewWindow : Window
         OldFingerprint.Text = trusted?.HostKey.Fingerprint ?? string.Empty;
         OldFingerprintLabel.Visibility = changed ? Visibility.Visible : Visibility.Collapsed;
         OldFingerprint.Visibility = changed ? Visibility.Visible : Visibility.Collapsed;
-        TrustButton.Content = changed ? "Accept replacement and reconnect" : "Trust and reconnect";
+        TrustButton.Content = (changed, reconnect) switch
+        {
+            (true, true) => "Accept replacement and reconnect",
+            (true, false) => "Accept replacement and connect",
+            (false, true) => "Trust and reconnect",
+            (false, false) => "Trust and connect",
+        };
     }
 
     private void Trust_Click(object sender, RoutedEventArgs e) => DialogResult = true;

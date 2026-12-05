@@ -76,8 +76,16 @@ public sealed class MainViewModel : ObservableObject
     public ServerProfileItemViewModel? SelectedServer
     {
         get => _selectedServer;
-        set => Set(ref _selectedServer, value);
+        set
+        {
+            if (Set(ref _selectedServer, value))
+            {
+                OnPropertyChanged(nameof(CanOpenSftp));
+            }
+        }
     }
+
+    public bool CanOpenSftp => SelectedServer?.Profile.Protocol == ConnectionProtocol.Ssh;
 
     public string StatusMessage
     {
