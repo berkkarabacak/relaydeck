@@ -119,10 +119,10 @@
 
 - **Objective:** Implement asynchronous SSH.NET password sessions with strict host identity handling.
 - **Allowed scope:** `RelayDeck.Protocols.Ssh`, host-key persistence in Infrastructure, related Core contracts/tests, and D-005; no WebView2 UI or SFTP.
-- **Dependencies:** RD-003, RD-005, RD-010.
+- **Dependencies:** RD-003, RD-005, and the local RD-007 shell for preview implementation under D-008. Authenticated Linux checks and RD-010/RD-015 remain release-blocking.
 - **Acceptance criteria:** Password authentication and shell streams work; unknown keys require explicit trust; changed keys block pending review; host keys persist safely; cancellation/timeouts/disconnects are mapped without secret leakage.
 - **Required tests:** Unit tests for key decisions and error mapping plus real Linux tests for first trust, trusted reconnect, changed key rejection, wrong password, cancellation, and remote disconnect.
-- **Status:** Not started.
+- **Status:** In progress — issue #19. Preview implementation has 82 passing local Release tests and no reported NuGet dependency advisories; it remains open for real Linux acceptance.
 
 ## RD-012 — WebView2/xterm.js terminal
 

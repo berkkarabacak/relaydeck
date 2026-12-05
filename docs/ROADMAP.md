@@ -4,7 +4,7 @@
 
 RelayDeck will be built in small, reviewable increments. Each task in `TASKS.md` should become one GitHub issue and normally one focused pull request. A release advances only when its exit gate passes; calendar dates are intentionally not committed before the technical spikes.
 
-Current state: **foundation tasks RD-001 through RD-005 are merged; the local five-host portion of RD-006 passed in PR #14; the v0.1 RDP shell/session preview is under review**. Authenticated RD-006 checks remain blocked on a test endpoint. A workspace-local .NET 10 SDK 10.0.404 is available on this workstation. Clean-machine and Windows 11 validation remain future release work.
+Current state: **foundation tasks RD-001 through RD-005 are merged; the local five-host portion of RD-006 passed in PR #14; the v0.1 RDP shell/session preview merged in PR #18; the RD-011 SSH transport preview is in progress under issue #19**. Authenticated RDP and Linux checks remain blocked on documented test endpoints and do not pass through fake-transport tests. A workspace-local .NET 10 SDK 10.0.404 is available on this workstation. Clean-machine and Windows 11 validation remain future release work.
 
 ## Release map
 

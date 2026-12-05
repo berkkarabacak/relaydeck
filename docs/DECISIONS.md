@@ -47,6 +47,8 @@ Decision: SSH.NET owns transport and host verification in `RelayDeck.Protocols.S
 
 Consequences: Core and SSH transport remain testable without a browser control. A narrow, session-identified bridge is required for input/output/resize and disposal.
 
+RD-011 transport detail: host-key callbacks only compare the presented public identity with the previously persisted record. Rejected keys become pending review data; only separate explicit trust actions may add or replace a record. Changed-key replacement also checks the reviewed previous fingerprint inside the store's serialized update. This does not mark D-005's terminal portion or real Linux validation complete.
+
 ## D-006 — Do not fake interactive protocol validation
 
 Status: **Accepted**
@@ -68,9 +70,9 @@ Consequences: Earlier releases remain focused and no unused “future protocol�
 
 Status: **Accepted**
 
-Decision: Basic shell and protocol implementation may proceed after the locally verified five-host RDP construction test. Authenticated RDP checks remain open in RD-006 and block every release gate. Advanced layouts remain blocked on RD-016, and preview code/artifacts must not be described as stable or user-ready.
+Decision: Basic shell and protocol implementation may proceed after the locally verified five-host RDP construction test. SSH transport preview work may proceed after Core, credential storage, and the local shell are available, before RD-010; it still requires the host-key protections in D-002 and the SSH security invariants. Authenticated RDP and Linux checks remain open and block every applicable release gate. Advanced layouts remain blocked on RD-016, and preview code/artifacts must not be described as stable or user-ready.
 
-Consequences: Development is not halted solely by unavailable external endpoints, while the specification's real-session requirements and D-006 remain intact. RD-010 explicitly depends on the authenticated RD-006 checks.
+Consequences: Development is not halted solely by unavailable external endpoints, while the specification's real-session requirements and D-006 remain intact. RD-010 explicitly depends on the authenticated RD-006 checks. RD-011 cannot be marked Done until its real Linux acceptance checks pass, and neither RD-010 nor RD-015 is advanced by fake-transport tests.
 
 ## Decision log
 

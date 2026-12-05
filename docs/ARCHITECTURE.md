@@ -111,10 +111,12 @@ Do not launch or re-parent `mstsc.exe`. Drive redirection is off by default, and
 
 ## 7. SSH and terminal strategy
 
-`RelayDeck.Protocols.Ssh` owns an SSH.NET client and shell stream per terminal session.
+`RelayDeck.Protocols.Ssh` owns an SSH.NET client and shell stream per terminal session. The RD-011 preview pins SSH.NET 2026.0.1 and configures a 30-second connection timeout, UTF-8, keep-alives, and removal of legacy SHA-1/MD5/CBC/3DES negotiation options. This is a secure-default preview, not evidence of real Linux interoperability.
 
 - Password and private-key authentication are selected by profile configuration.
 - Host-key verification is mandatory. Unknown keys require an explicit trust decision; changed keys block the connection pending explicit review.
+- `KnownHostsStore` persists one canonical public key per hostname/IP and port in versioned `known_hosts.json`, separately from credentials. SHA-256 fingerprints are derived from the presented public key. Replacement requires the fingerprint that the user reviewed for the previously trusted key, and concurrent store updates are serialized per file.
+- `SshSession` creates a fresh transport per attempt, serializes lifecycle/input/resize operations, tags output with the stable session ID, maps errors to sanitized diagnostics, and rejects stale-attempt callbacks. Explicit trust methods are separate from connection attempts; no callback is authorized to persist trust automatically.
 - Private-key contents are not copied into JSON. A key path/reference may be stored, while passwords and passphrases use Windows Credential Manager when remembered.
 - SSH output is delivered as a stream to the terminal view without interpreting terminal escape sequences in the protocol project.
 - `RelayDeck.App` hosts xterm.js in WebView2. A narrow JavaScript bridge handles input, output, resize, copy/paste, disposal, and terminal errors.
