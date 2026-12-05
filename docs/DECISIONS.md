@@ -78,6 +78,15 @@ Decision: Basic shell and protocol implementation may proceed after the locally 
 
 Consequences: Development is not halted solely by unavailable external endpoints, while the specification's real-session requirements and D-006 remain intact. RD-010 explicitly depends on the authenticated RD-006 checks. RD-011 cannot be marked Done until its real Linux acceptance checks pass, and neither RD-010 nor RD-015 is advanced by fake-transport tests.
 
+## D-009 — Replace palette resources for immediate WPF theme changes
+
+Status: **Accepted**
+Source: RD-014 implementation and WPF rendering tests
+
+Decision: Every palette brush consumer uses `DynamicResource`; theme changes replace the brush objects in the application resource dictionary. Non-palette styles and value converters may remain static resources.
+
+Consequences: Compiled XAML can freeze directly mutated brushes, and mixed static/dynamic consumers can produce inconsistent colors. Resource replacement avoids both behaviors and was verified with actual WPF elements and interactive light/dark switching. Existing settings fields are preserved when the theme is saved, failed saves restore the previous theme, and settings/theme data contains no credentials.
+
 ## Decision log
 
 | ID | Decision | Status | Revisit trigger |
@@ -90,3 +99,4 @@ Consequences: Development is not halted solely by unavailable external endpoints
 | D-006 | Real protocol/performance evidence | Accepted | Never substitute fabricated evidence |
 | D-007 | VNC deferred | Accepted | Explicit release-scope decision |
 | D-008 | Preview implementation is not release validation | Accepted | Authenticated RD-006 and release-gate results |
+| D-009 | Dynamic palette-resource replacement | Accepted | WPF platform/theme behavior changes |

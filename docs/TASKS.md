@@ -149,7 +149,7 @@
 - **Dependencies:** RD-007; may proceed in parallel with RD-011–RD-013.
 - **Acceptance criteria:** Optional groups and case-insensitive search work across saved servers; theme choice persists; connection status and focus remain legible in both themes; empty states and long names remain usable.
 - **Required tests:** Filtering/grouping/settings unit tests and manual contrast, keyboard navigation, long-list, restart, and empty-state checks in both themes.
-- **Status:** Not started.
+- **Status:** Done — issue #25. The full local Release suite passed with 34 Core and 89 integration tests, JavaScript syntax and dependency-advisory checks passed, and the local five-host RDP check passed. Disposable-profile GUI checks covered both themes, persisted restart settings, search, grouping/collapse, focus/keyboard navigation, long lists/names, editor contrast, and clean shutdown. Native Windows title bars/scrollbars retain system styling; no remote endpoint was contacted, so protocol/release gates remain unchanged.
 
 ## RD-015 — v0.2 mixed-environment validation
 

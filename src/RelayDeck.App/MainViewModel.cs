@@ -8,10 +8,16 @@ public sealed class MainViewModel : ObservableObject
 {
     private readonly IServerProfileStore _profileStore;
     private readonly ICredentialStore _credentialStore;
+    private readonly ISettingsStore? _settingsStore;
+    private readonly Action<AppTheme>? _applyTheme;
+    private AppSettings _settings = AppSettings.Default;
+    private AppTheme _currentTheme = AppSettings.Default.Theme;
     private string _searchText = string.Empty;
     private ServerProfileItemViewModel? _selectedServer;
     private string _statusMessage = "Add a server to begin.";
     private bool _storageHealthy = true;
+    private bool _settingsHealthy = true;
+    private bool _themeChangeInProgress;
     private bool _initialized;
     private bool _shutdown;
 
@@ -19,10 +25,14 @@ public sealed class MainViewModel : ObservableObject
         IServerProfileStore profileStore,
         IWorkspaceStore workspaceStore,
         ICredentialStore credentialStore,
-        ISessionFactory sessionFactory)
+        ISessionFactory sessionFactory,
+        ISettingsStore? settingsStore = null,
+        Action<AppTheme>? applyTheme = null)
     {
         _profileStore = profileStore ?? throw new ArgumentNullException(nameof(profileStore));
         _credentialStore = credentialStore ?? throw new ArgumentNullException(nameof(credentialStore));
+        _settingsStore = settingsStore;
+        _applyTheme = applyTheme;
         Sessions = new SessionCoordinator(sessionFactory, workspaceStore);
         Sessions.SessionStateChanged += (_, _) => RefreshSessionStates();
     }
@@ -33,13 +43,23 @@ public sealed class MainViewModel : ObservableObject
     public bool HasServers => Servers.Count > 0;
     public bool HasNoVisibleServers => VisibleServers.Count == 0;
     public bool HasSessions => Sessions.Tabs.Count > 0;
+    public AppTheme CurrentTheme => _currentTheme;
+    public bool IsDarkTheme => CurrentTheme == AppTheme.Dark;
+    public string ThemeToggleText => IsDarkTheme ? "Light theme" : "Dark theme";
+    public string ThemeToggleToolTip => IsDarkTheme ? "Switch to the light theme" : "Switch to the dark theme";
+    public string EmptyStateTitle => HasServers && !string.IsNullOrWhiteSpace(SearchText)
+        ? "No matching servers"
+        : "No saved servers";
+    public string EmptyStateDescription => HasServers && !string.IsNullOrWhiteSpace(SearchText)
+        ? "Try another name, hostname, username, or group, or clear the search."
+        : "Add a server to begin.";
 
     public string SearchText
     {
         get => _searchText;
         set
         {
-            if (Set(ref _searchText, value))
+            if (Set(ref _searchText, value ?? string.Empty))
             {
                 ApplyFilter();
             }
@@ -66,6 +86,21 @@ public sealed class MainViewModel : ObservableObject
         }
 
         _initialized = true;
+        var settingsUnavailable = false;
+        if (_settingsStore is not null)
+        {
+            try
+            {
+                _settings = await _settingsStore.LoadAsync(cancellationToken);
+                ApplyTheme(_settings.Theme);
+            }
+            catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                _settingsHealthy = false;
+                settingsUnavailable = true;
+            }
+        }
+
         try
         {
             var profiles = await _profileStore.LoadAsync(cancellationToken);
@@ -78,9 +113,11 @@ public sealed class MainViewModel : ObservableObject
             SelectedServer = VisibleServers.FirstOrDefault();
             await Sessions.RestoreAsync(profiles, cancellationToken);
             RefreshSessionStates();
-            StatusMessage = profiles.Count == 0
-                ? "Add a server to begin."
-                : "Ready. Double-click an RDP or SSH server to connect.";
+            StatusMessage = settingsUnavailable
+                ? "The saved theme could not be read. It was left unchanged; repair or move the settings file before changing the theme."
+                : profiles.Count == 0
+                    ? "Add a server to begin."
+                    : "Ready. Double-click an RDP or SSH server to connect.";
             OnPropertyChanged(nameof(HasSessions));
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
@@ -91,6 +128,67 @@ public sealed class MainViewModel : ObservableObject
     }
 
     public ServerEditorViewModel CreateEditor(ServerProfile? profile = null) => new(profile);
+
+    public Task<bool> ToggleThemeAsync(CancellationToken cancellationToken = default) =>
+        SetThemeAsync(IsDarkTheme ? AppTheme.Light : AppTheme.Dark, cancellationToken);
+
+    public async Task<bool> SetThemeAsync(AppTheme theme, CancellationToken cancellationToken = default)
+    {
+        if (!Enum.IsDefined(theme))
+        {
+            StatusMessage = "Choose a supported application theme.";
+            return false;
+        }
+
+        if (theme == CurrentTheme)
+        {
+            return true;
+        }
+
+        if (_themeChangeInProgress)
+        {
+            return false;
+        }
+
+        if (_settingsStore is not null && !_settingsHealthy)
+        {
+            StatusMessage = "The theme cannot be changed until the unreadable settings file is repaired or moved aside.";
+            return false;
+        }
+
+        var previousTheme = CurrentTheme;
+        var updatedSettings = _settings with { Theme = theme };
+        _themeChangeInProgress = true;
+        try
+        {
+            ApplyTheme(theme);
+            if (_settingsStore is not null)
+            {
+                await _settingsStore.SaveAsync(updatedSettings, cancellationToken);
+                _settings = updatedSettings;
+            }
+
+            StatusMessage = _settingsStore is null
+                ? $"{theme} theme applied for this session."
+                : $"{theme} theme saved.";
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            ApplyTheme(previousTheme);
+            throw;
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            ApplyTheme(previousTheme);
+            StatusMessage = "The theme preference could not be saved. The previous theme was restored; check the application-data folder and retry.";
+            return false;
+        }
+        finally
+        {
+            _themeChangeInProgress = false;
+        }
+    }
 
     public async Task<bool> SaveServerAsync(
         ServerEditorViewModel editor,
@@ -254,13 +352,25 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
+    private void ApplyTheme(AppTheme theme)
+    {
+        _applyTheme?.Invoke(theme);
+        _currentTheme = theme;
+        OnPropertyChanged(nameof(CurrentTheme));
+        OnPropertyChanged(nameof(IsDarkTheme));
+        OnPropertyChanged(nameof(ThemeToggleText));
+        OnPropertyChanged(nameof(ThemeToggleToolTip));
+    }
+
     private void ApplyFilter()
     {
+        var query = SearchText.Trim();
         var matches = Servers
-            .Where(server => string.IsNullOrWhiteSpace(SearchText)
-                || server.DisplayName.Contains(SearchText.Trim(), StringComparison.CurrentCultureIgnoreCase)
-                || server.Profile.HostName.Contains(SearchText.Trim(), StringComparison.CurrentCultureIgnoreCase)
-                || server.GroupText.Contains(SearchText.Trim(), StringComparison.CurrentCultureIgnoreCase))
+            .Where(server => query.Length == 0
+                || server.DisplayName.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || server.Profile.HostName.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || server.Profile.Username.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || server.GroupText.Contains(query, StringComparison.OrdinalIgnoreCase))
             .OrderBy(server => server.GroupText, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(server => server.DisplayName, StringComparer.CurrentCultureIgnoreCase)
             .ToArray();
@@ -276,6 +386,8 @@ public sealed class MainViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(HasNoVisibleServers));
+        OnPropertyChanged(nameof(EmptyStateTitle));
+        OnPropertyChanged(nameof(EmptyStateDescription));
     }
 
     private void RefreshSessionStates()
