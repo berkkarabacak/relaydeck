@@ -196,7 +196,7 @@ public sealed class SessionCoordinator : ObservableObject, IAsyncDisposable
             }
 
             await tab.Session.DisposeAsync();
-            await _workspaceStore.SaveAsync(_workspace, cancellationToken);
+            await SaveWorkspaceSafelyAsync(cancellationToken);
         }
     }
 
@@ -208,7 +208,7 @@ public sealed class SessionCoordinator : ObservableObject, IAsyncDisposable
         }
 
         _disposed = true;
-        await _workspaceStore.SaveAsync(_workspace);
+        await SaveWorkspaceSafelyAsync();
         foreach (var tab in Tabs.ToArray())
         {
             tab.Session.StateChanged -= OnSessionStateChanged;
