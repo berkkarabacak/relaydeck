@@ -95,7 +95,7 @@
 - **Dependencies:** RD-003, RD-005, and the locally verified portion of RD-006. Real RDP acceptance remains release-blocking under RD-006/RD-010.
 - **Acceptance criteria:** NLA and certificate behavior match security requirements; clipboard works; drive redirection defaults off; resize/dynamic resolution and lifecycle events work; multiple controls are independent; late events are ignored; disconnect/dispose occurs on the correct thread.
 - **Required tests:** Automated event/state tests where isolateable and real RDP tests for authentication, certificates, redirection defaults, resizing, focus, failure mapping, reconnect, and repeated cleanup.
-- **Status:** In progress — issue #16. The preview adapter, secure settings, STA lifecycle, polling grace period, and stale-attempt protection are implemented; authenticated RDP acceptance remains open.
+- **Status:** In progress — issue #16. The preview adapter, secure settings, STA lifecycle, polling grace period, and stale-attempt protection are implemented. Four network-free STA regressions cover dismissed and token-cancelled credential prompts, concurrent cancelled lifecycle operations, retry/disconnect gate release, and repeated disposal before ActiveX activation. The full local Release suite passed with 34 Core and 156 integration tests. These tests do not contact an endpoint; authenticated RDP acceptance remains open.
 
 ## RD-009 — Session coordinator and tabbed workspace
 
