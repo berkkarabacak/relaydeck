@@ -47,6 +47,55 @@ public sealed class SessionCoordinatorTests
     }
 
     [Fact]
+    public async Task ClosingWithWorkspaceSaveFailure_ReleasesOnlyTargetAndReportsError()
+    {
+        var factory = new FakeSessionFactory();
+        var store = new MemoryWorkspaceStore();
+        await using var coordinator = new SessionCoordinator(factory, store);
+        await coordinator.ConnectAsync(ValidProfile("First"));
+        await coordinator.ConnectAsync(ValidProfile("Second"));
+        var closed = coordinator.Tabs.First();
+        var retained = coordinator.Tabs.Last();
+        store.SaveException = new IOException("simulated workspace write failure");
+
+        await coordinator.CloseAsync(closed.Id);
+
+        Assert.True(((FakeSession)closed.Session).Disposed);
+        Assert.Equal(1, ((FakeSession)closed.Session).DisconnectCount);
+        Assert.False(((FakeSession)retained.Session).Disposed);
+        Assert.Equal(SessionState.Connected, retained.State);
+        Assert.Same(retained, coordinator.ActiveTab);
+        Assert.DoesNotContain(coordinator.Tabs, tab => tab.Id == closed.Id);
+        Assert.DoesNotContain(coordinator.Snapshot.SessionOrder, id => id == closed.Id);
+        Assert.Equal("The workspace could not be saved. Your other sessions remain open.", coordinator.LastError);
+    }
+
+    [Fact]
+    public async Task DisposeWithWorkspaceSaveFailure_ReleasesEverySession()
+    {
+        var factory = new FakeSessionFactory();
+        var store = new MemoryWorkspaceStore();
+        var coordinator = new SessionCoordinator(factory, store);
+        await coordinator.ConnectAsync(ValidProfile("First"));
+        await coordinator.ConnectAsync(ValidProfile("Second"));
+        store.SaveException = new IOException("simulated workspace write failure");
+
+        await coordinator.DisposeAsync();
+        await coordinator.DisposeAsync();
+
+        Assert.All(factory.Sessions, session =>
+        {
+            Assert.True(session.Disposed);
+            Assert.Equal(1, session.DisconnectCount);
+            Assert.Equal(SessionState.Disconnected, session.Descriptor.State);
+        });
+        Assert.Empty(coordinator.Tabs);
+        Assert.Null(coordinator.ActiveTab);
+        Assert.Empty(coordinator.Snapshot.SessionOrder);
+        Assert.Equal("The workspace could not be saved. Your other sessions remain open.", coordinator.LastError);
+    }
+
+    [Fact]
     public async Task Restore_ReusesSessionIdsAndNeverAutoConnects()
     {
         var first = ValidProfile("First");
@@ -102,9 +151,15 @@ public sealed class SessionCoordinatorTests
     private sealed class MemoryWorkspaceStore : IWorkspaceStore
     {
         public WorkspaceState LastSaved { get; private set; } = WorkspaceState.Empty;
+        public Exception? SaveException { get; set; }
         public Task<WorkspaceState> LoadAsync(CancellationToken cancellationToken = default) => Task.FromResult(LastSaved);
         public Task SaveAsync(WorkspaceState workspace, CancellationToken cancellationToken = default)
         {
+            if (SaveException is not null)
+            {
+                throw SaveException;
+            }
+
             LastSaved = workspace;
             return Task.CompletedTask;
         }
