@@ -104,7 +104,7 @@
 - **Dependencies:** RD-007 and the preview portion of RD-008; real multi-session acceptance remains release-blocking.
 - **Acceptance criteria:** Double-click connects; tabs can be selected/closed; switching does not disconnect; closing disconnects only its client; duplicate connect behavior is defined; status/errors update asynchronously; reconnect works; no network operation freezes the UI.
 - **Required tests:** Coordinator state/concurrency tests and real RDP checks for multiple sessions, rapid switching, close/reconnect, failure recovery, and UI responsiveness.
-- **Status:** In progress — issue #17. Fake-session concurrency/lifecycle tests and local UI checks passed. New regressions prove that workspace-save failures during tab close and application disposal do not prevent the intended session cleanup; the full local Release suite passed with 34 Core and 158 integration tests. These simulated failures contact no endpoint. Real multi-RDP reconnect, focus, and responsiveness checks remain open.
+- **Status:** In progress — issue #17. Fake-session concurrency/lifecycle tests and local UI checks passed. Regressions prove that workspace-save failures during tab close and application disposal do not prevent the intended session cleanup, and concurrent disposal callers now share the same gated cleanup task after an early-return defect was reproduced. The full local Release suite passed with 34 Core and 161 integration tests. These simulated operations contact no endpoint. Real multi-RDP reconnect, focus, and responsiveness checks remain open.
 
 ## RD-010 — v0.1 release validation
 
