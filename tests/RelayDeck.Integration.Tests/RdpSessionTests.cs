@@ -90,6 +90,58 @@ public sealed class RdpSessionTests
             await Assert.ThrowsAsync<ObjectDisposedException>(() => session.ConnectAsync());
         });
 
+    [Fact]
+    public Task DisposeDuringCredentialWait_CancelsConnectAndCompletesCleanup() =>
+        RunOnStaThreadAsync(async () =>
+        {
+            var credentials = new DismissablePendingCredentialProvider();
+            var session = CreateSession(credentials);
+            var host = Assert.IsType<RdpClientHost>(session.View.Child);
+            var connect = session.ConnectAsync();
+            await credentials.Requested.Task.WaitAsync(OperationTimeout);
+
+            var dispose = session.DisposeAsync().AsTask();
+            try
+            {
+                await AssertCancelledAsync(() => connect);
+                await dispose.WaitAsync(OperationTimeout);
+                Assert.True(host.IsDisposed);
+                AssertDisconnectedBeforeActivation(session, host);
+            }
+            finally
+            {
+                credentials.DismissPrompt.TrySetResult();
+                await dispose.WaitAsync(OperationTimeout);
+            }
+        });
+
+    [Fact]
+    public Task ConcurrentDisposeDuringCredentialWait_SharesTheSameCleanup() =>
+        RunOnStaThreadAsync(async () =>
+        {
+            var credentials = new DismissablePendingCredentialProvider();
+            var session = CreateSession(credentials);
+            var host = Assert.IsType<RdpClientHost>(session.View.Child);
+            var connect = session.ConnectAsync();
+            await credentials.Requested.Task.WaitAsync(OperationTimeout);
+
+            var firstDispose = session.DisposeAsync().AsTask();
+            var secondDispose = session.DisposeAsync().AsTask();
+            try
+            {
+                Assert.Same(firstDispose, secondDispose);
+                await AssertCancelledAsync(() => connect);
+                await Task.WhenAll(firstDispose, secondDispose).WaitAsync(OperationTimeout);
+                Assert.True(host.IsDisposed);
+                AssertDisconnectedBeforeActivation(session, host);
+            }
+            finally
+            {
+                credentials.DismissPrompt.TrySetResult();
+                await firstDispose.WaitAsync(OperationTimeout);
+            }
+        });
+
     private static async Task AssertCancelledAsync(Func<Task> operation) =>
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => operation().WaitAsync(OperationTimeout));
 
@@ -168,6 +220,20 @@ public sealed class RdpSessionTests
         {
             Requested.TrySetResult();
             await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            return null;
+        }
+    }
+
+    private sealed class DismissablePendingCredentialProvider : ISessionCredentialProvider
+    {
+        public TaskCompletionSource Requested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource DismissPrompt { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task<string?> GetPasswordAsync(ServerProfile profile, CancellationToken cancellationToken)
+        {
+            using var registration = cancellationToken.Register(() => DismissPrompt.TrySetCanceled(cancellationToken));
+            Requested.TrySetResult();
+            await DismissPrompt.Task;
             return null;
         }
     }

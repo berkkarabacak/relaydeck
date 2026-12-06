@@ -21,12 +21,13 @@ public sealed class RdpSession : IRemoteSession
     private readonly RdpClientHost _host;
     private readonly SemaphoreSlim _lifecycleGate = new(1, 1);
     private readonly CancellationTokenSource _lifetime = new();
+    private readonly object _disposeSync = new();
 
     private CancellationTokenSource? _monitorCancellation;
     private Task? _monitorTask;
+    private Task? _disposeTask;
     private ConnectionAttempt? _attempt;
     private bool _disposeRequested;
-    private bool _disposed;
 
     public RdpSession(
         ServerProfile profile,
@@ -67,19 +68,20 @@ public sealed class RdpSession : IRemoteSession
     public event EventHandler<SessionStateChangedEventArgs>? StateChanged;
 
     public Task ConnectAsync(CancellationToken cancellationToken = default) =>
-        RunSerializedAsync(() => ConnectUnderLockAsync(cancellationToken), cancellationToken);
+        RunSerializedAsync(ConnectUnderLockAsync, cancellationToken);
 
     public Task DisconnectAsync(CancellationToken cancellationToken = default) =>
-        RunSerializedAsync(() => DisconnectUnderLockAsync(cancellationToken), cancellationToken);
+        RunSerializedAsync(DisconnectUnderLockAsync, cancellationToken);
 
     public async Task ReconnectAsync(CancellationToken cancellationToken = default)
     {
         ThrowIfDisposeRequested();
-        await _lifecycleGate.WaitAsync(cancellationToken).ConfigureAwait(true);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
+        await _lifecycleGate.WaitAsync(linked.Token).ConfigureAwait(true);
         try
         {
-            await DisconnectUnderLockAsync(cancellationToken).ConfigureAwait(true);
-            await ConnectUnderLockAsync(cancellationToken).ConfigureAwait(true);
+            await DisconnectUnderLockAsync(linked.Token).ConfigureAwait(true);
+            await ConnectUnderLockAsync(linked.Token).ConfigureAwait(true);
         }
         finally
         {
@@ -87,32 +89,33 @@ public sealed class RdpSession : IRemoteSession
         }
     }
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
-        if (_disposed || _disposeRequested)
+        lock (_disposeSync)
         {
-            return;
-        }
+            if (_disposeTask is null)
+            {
+                _disposeRequested = true;
+                _lifetime.Cancel();
+                _disposeTask = _dispatcher.CheckAccess()
+                    ? DisposeOnOwnerThreadAsync()
+                    : _dispatcher.InvokeAsync(DisposeOnOwnerThreadAsync).Task.Unwrap();
+            }
 
-        if (_dispatcher.CheckAccess())
-        {
-            await DisposeOnOwnerThreadAsync().ConfigureAwait(true);
+            return new ValueTask(_disposeTask);
         }
-        else
-        {
-            await _dispatcher.InvokeAsync(DisposeOnOwnerThreadAsync).Task.Unwrap().ConfigureAwait(true);
-        }
-
-        GC.SuppressFinalize(this);
     }
 
-    private async Task RunSerializedAsync(Func<Task> operation, CancellationToken cancellationToken)
+    private async Task RunSerializedAsync(
+        Func<CancellationToken, Task> operation,
+        CancellationToken cancellationToken)
     {
         ThrowIfDisposeRequested();
-        await _lifecycleGate.WaitAsync(cancellationToken).ConfigureAwait(true);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
+        await _lifecycleGate.WaitAsync(linked.Token).ConfigureAwait(true);
         try
         {
-            await operation().ConfigureAwait(true);
+            await operation(linked.Token).ConfigureAwait(true);
         }
         finally
         {
@@ -284,13 +287,6 @@ public sealed class RdpSession : IRemoteSession
 
     private async Task DisposeOnOwnerThreadAsync()
     {
-        if (_disposed || _disposeRequested)
-        {
-            return;
-        }
-
-        _disposeRequested = true;
-        _lifetime.Cancel();
         await _lifecycleGate.WaitAsync().ConfigureAwait(true);
         try
         {
@@ -306,12 +302,11 @@ public sealed class RdpSession : IRemoteSession
             _host.Dispose();
             View.Dispose();
             _lifetime.Dispose();
-            _disposed = true;
             _lifecycleGate.Release();
         }
     }
 
     private void OnStateChanged(SessionStateChangedEventArgs args) => StateChanged?.Invoke(this, args);
 
-    private void ThrowIfDisposeRequested() => ObjectDisposedException.ThrowIf(_disposeRequested || _disposed, this);
+    private void ThrowIfDisposeRequested() => ObjectDisposedException.ThrowIf(_disposeRequested, this);
 }
