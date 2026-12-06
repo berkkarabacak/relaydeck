@@ -96,6 +96,38 @@ public sealed class SessionCoordinatorTests
     }
 
     [Fact]
+    public async Task ConcurrentDispose_AwaitsTheSameSessionCleanup()
+    {
+        var factory = new FakeSessionFactory();
+        var coordinator = new SessionCoordinator(factory, new MemoryWorkspaceStore());
+        await coordinator.ConnectAsync(ValidProfile());
+        var session = factory.Sessions.Single();
+        session.UseDisposeGate = true;
+
+        var firstDispose = coordinator.DisposeAsync().AsTask();
+        var secondDispose = coordinator.DisposeAsync().AsTask();
+        try
+        {
+            await session.DisposeStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Same(firstDispose, secondDispose);
+            Assert.False(firstDispose.IsCompleted);
+            Assert.False(session.Disposed);
+
+            session.DisposeGate.TrySetResult();
+            await Task.WhenAll(firstDispose, secondDispose).WaitAsync(TimeSpan.FromSeconds(5));
+
+            Assert.True(session.Disposed);
+            Assert.Empty(coordinator.Tabs);
+            Assert.Empty(coordinator.Snapshot.SessionOrder);
+        }
+        finally
+        {
+            session.DisposeGate.TrySetResult();
+            await firstDispose.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+    }
+
+    [Fact]
     public async Task Restore_ReusesSessionIdsAndNeverAutoConnects()
     {
         var first = ValidProfile("First");
@@ -192,6 +224,9 @@ public sealed class SessionCoordinatorTests
         public int ConnectCount { get; private set; }
         public int DisconnectCount { get; private set; }
         public bool Disposed { get; private set; }
+        public bool UseDisposeGate { get; set; }
+        public TaskCompletionSource DisposeStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource DisposeGate { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public event EventHandler<SessionStateChangedEventArgs>? StateChanged;
 
         public Task ConnectAsync(CancellationToken cancellationToken = default)
@@ -232,10 +267,15 @@ public sealed class SessionCoordinatorTests
 
         public void RemoteFault(int code) => StateMachine.TryMarkFaulted(_attempt!, $"test fault {code}");
 
-        public ValueTask DisposeAsync()
+        public async ValueTask DisposeAsync()
         {
+            DisposeStarted.TrySetResult();
+            if (UseDisposeGate)
+            {
+                await DisposeGate.Task;
+            }
+
             Disposed = true;
-            return ValueTask.CompletedTask;
         }
     }
 }

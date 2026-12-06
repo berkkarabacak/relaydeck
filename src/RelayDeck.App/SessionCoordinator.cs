@@ -8,7 +8,9 @@ public sealed class SessionCoordinator : ObservableObject, IAsyncDisposable
 {
     private readonly ISessionFactory _sessionFactory;
     private readonly IWorkspaceStore _workspaceStore;
+    private readonly object _disposeSync = new();
     private WorkspaceState _workspace = WorkspaceState.Empty;
+    private Task? _disposeTask;
     private SessionTabViewModel? _activeTab;
     private string? _lastError;
     private bool _disposed;
@@ -200,14 +202,22 @@ public sealed class SessionCoordinator : ObservableObject, IAsyncDisposable
         }
     }
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
-        if (_disposed)
+        lock (_disposeSync)
         {
-            return;
-        }
+            if (_disposeTask is null)
+            {
+                _disposed = true;
+                _disposeTask = DisposeCoreAsync();
+            }
 
-        _disposed = true;
+            return new ValueTask(_disposeTask);
+        }
+    }
+
+    private async Task DisposeCoreAsync()
+    {
         await SaveWorkspaceSafelyAsync();
         foreach (var tab in Tabs.ToArray())
         {
